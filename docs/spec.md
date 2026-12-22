@@ -39,6 +39,8 @@ The 13 choices under "Choices the spec leaves open" in `docs/plan.md` were built
 26. **Lighter buttons than the mockup**, at the product owner's request: Edit and Delete are pencil and bin icons in tables and on record pages, with their names as tooltips and for screen readers, and "Add deal" in each stage header is a plain "+ Add deal" link.
 27. **Follow-ups can be added from the dashboard**, at the product owner's request. "Add follow-up" in the Follow-ups panel asks for the deal or contact, type, description and follow-up date, and saves an ordinary activity dated now. The deal or contact named under each follow-up, and in activity lists, is coloured so it's clear it is a link.
 28. **Deals can be filtered by stage**, with buttons like those for contact status. The filter is in the address, so it survives a refresh. On the dashboard, the open pipeline's bar is no longer a link; the number of deals beside each stage is, and opens the Deals table filtered to that stage.
+29. **Dates are checked against today**, at the product owner's request (see Date rules). Only a date that is entered or changed is checked. The browser checks an activity's day and the backend checks its time to the minute, so a form left open past midnight can't refuse a time that has passed.
+30. **Time zones are left for the change that deploys the app.** Times are local, with no time zone, so the hour repeated when the clocks go back is ambiguous: entries in it can be out of order, and a time from the first pass can be refused as in the future during the second. `intent.md` has the proposal, under Open questions. It must be settled before the app runs on a server.
 
 ## Scope
 
@@ -143,7 +145,7 @@ One table holds logged activities and stage-change entries.
 | contact_id | FK contacts, nullable | `ON DELETE CASCADE` |
 | deal_id | FK deals, nullable | `ON DELETE CASCADE` |
 | description | text | required for note, call, email; max 5,000 |
-| occurred_at | timestamp | required, defaults to now |
+| occurred_at | timestamp | required, defaults to now; not in the future |
 | follow_up_date | date | optional; not for stage changes |
 | done | boolean | default false; only meaningful with a follow-up date |
 | from_stage, to_stage | stage | stage changes only |
@@ -188,6 +190,21 @@ Moving within the same column only changes position, with no entry.
 
 - **Expected revenue** of a deal = value x probability / 100. Totals are sums over open deals only (New to Negotiation).
 - **Late**: a deal is late when it's open and its close date is before today.
+
+### Date rules
+
+| Date | Allowed | Message |
+|---|---|---|
+| Activity's date and time | Now or earlier | "Choose now or earlier. For something still to do, add a follow-up date" |
+| Follow-up date | Today or later | "Choose today or later" |
+| Close date, open deal | Today or later | "Choose today or later while the deal is open" |
+| Close date, Won or Lost deal | Today or earlier | "Choose today or earlier for a deal that is won or lost" |
+
+- The forms and the API both check these. Date pickers only offer the allowed days.
+- A date that is the same as the saved one is not checked, so late deals and overdue follow-ups can still be edited.
+- The exception is a deal moving to Won or Lost, whose close date is always checked: a date expected in the future isn't when it closed.
+- Reopening a deal keeps its close date, even in the past.
+- The sample data is written directly, so it can include late deals and overdue follow-ups.
 
 ### Follow-ups
 

@@ -98,6 +98,20 @@ describe('P3: suggested close dates', () => {
   })
 })
 
+test('P14: a typed close date is checked again when the stage changes', async () => {
+  const message = 'Choose today or later while the deal is open'
+  await open(undefined, { stage: 'won' })
+  await userEvent.clear(field(/Close date/))
+  await userEvent.type(field(/Close date/), '2026-12-15')
+  await userEvent.tab()
+  expect(screen.queryByText(message)).toBeNull()
+  await stage('New')
+  expect(await screen.findByText(message)).toBeVisible()
+  await stage('Lost')
+  await waitFor(() => expect(screen.queryByText(message)).toBeNull())
+  expect(field(/Close date/)).toHaveValue('2026-12-22')
+})
+
 describe('R9, R10: the main contact', () => {
   test("needs an organization first, then lists only that organization's contacts", async () => {
     await open()

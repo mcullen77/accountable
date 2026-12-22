@@ -1,16 +1,20 @@
 import { choose, dialog, expect, openSection, save, test, timeline } from './fixtures'
 
-test('A1, A4, A5: log, edit and delete an activity on a deal', async ({ page }) => {
+test('A1, A4, A5, A9: log, edit and delete an activity on a deal', async ({ page }) => {
   await page.goto('/deals/29')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fleet telematics phase 2')
   await page.getByRole('button', { name: 'Log activity' }).click()
   await dialog(page).getByText('Email', { exact: true }).click()
   await dialog(page).getByLabel('Description').fill('Sent the final contract')
-  await dialog(page).getByLabel('Date and time').fill('2026-12-22T09:15')
+  await dialog(page).getByLabel('Date and time').fill('2026-12-23T09:15')
+  await dialog(page).getByRole('button', { name: 'Save activity' }).click()
+  await expect(dialog(page).getByText('Choose now or earlier. For something still to do, add a follow-up date')).toBeVisible()
+  // Midnight has always passed, whatever time the tests run
+  await dialog(page).getByLabel('Date and time').fill('2026-12-22T00:00')
   await save(page, 'Save activity')
   const newest = timeline(page).first()
   await expect(newest).toContainText('Sent the final contract')
-  await expect(newest).toContainText('22 Dec 2026, 09:15')
+  await expect(newest).toContainText('22 Dec 2026, 00:00')
   await expect(newest).toHaveAttribute('data-kind', 'email')
   const times = await timeline(page).locator('time').evaluateAll((all) => all.map((time) => time.getAttribute('datetime')))
   expect(times).toEqual([...times].sort().reverse())
@@ -51,31 +55,43 @@ test('A2, A3: a stage change adds an entry with nothing to edit', async ({ page 
   await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first()).toContainText('Moved from Negotiation to Won')
 })
 
-test('A8: follow-ups are upcoming or overdue until marked done, from the dashboard', async ({ page }) => {
+test('A8, A9: follow-ups are upcoming or overdue until marked done, from the dashboard', async ({ page }) => {
   await page.goto('/contacts/1')
-  for (const [text, date] of [['Chase the invoice', '2026-12-21'], ['Plan the visit', '2026-12-22']]) {
-    await page.getByRole('button', { name: 'Log activity' }).click()
-    await dialog(page).getByLabel('Description').fill(text)
-    await dialog(page).getByLabel('Follow-up date').fill(date)
-    await save(page, 'Save activity')
-  }
-  await expect(timeline(page).filter({ hasText: 'Chase the invoice' })).toContainText('Overdue')
+  await page.getByRole('button', { name: 'Log activity' }).click()
+  await dialog(page).getByLabel('Description').fill('Plan the visit')
+  await dialog(page).getByLabel('Follow-up date').fill('2026-12-21')
+  await dialog(page).getByRole('button', { name: 'Save activity' }).click()
+  await expect(dialog(page).getByText('Choose today or later', { exact: true })).toBeVisible()
+  await dialog(page).getByLabel('Follow-up date').fill('2026-12-22')
+  await save(page, 'Save activity')
   await expect(timeline(page).filter({ hasText: 'Plan the visit' })).toContainText('Upcoming')
 
   await openSection(page, 'Dashboard')
   const overdue = page.getByRole('list', { name: 'Overdue follow-ups' })
   const upcoming = page.getByRole('list', { name: 'Upcoming follow-ups' })
-  await expect(overdue.getByRole('listitem')).toHaveCount(9)
-  await expect(overdue.getByRole('listitem').filter({ hasText: 'Chase the invoice' })).toContainText('1 day overdue')
+  await expect(overdue.getByRole('listitem')).toHaveCount(8)
   await expect(upcoming.getByRole('listitem').filter({ hasText: 'Plan the visit' })).toContainText('Today')
-  await expect(page.getByRole('navigation').getByTitle('9 overdue follow-ups')).toBeVisible()
-
-  await page.getByRole('checkbox', { name: 'Mark done: Chase the invoice' }).click()
-  await expect(overdue.getByRole('listitem')).toHaveCount(8)
   await expect(page.getByRole('navigation').getByTitle('8 overdue follow-ups')).toBeVisible()
+
+  // One from the sample data, because a new follow-up can't start overdue
+  const late = overdue.getByRole('listitem').first()
+  await expect(late).toContainText(/\d+ days? overdue/)
+  const text = (await late.getByRole('checkbox').getAttribute('aria-label'))!.replace('Mark done: ', '')
+  const record = (await late.getByRole('link').getAttribute('href'))!
+  await page.goto(record)
+  await expect(timeline(page).filter({ hasText: text })).toContainText('Overdue')
+  // Its date has passed, but the rest of it can still be edited
+  await timeline(page).filter({ hasText: text }).getByRole('button', { name: /Edit or delete/ }).click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  await dialog(page).getByLabel('Description').fill('Chase the invoice')
+  await save(page, 'Save activity')
+  await openSection(page, 'Dashboard')
+  await page.getByRole('checkbox', { name: 'Mark done: Chase the invoice' }).click()
+  await expect(overdue.getByRole('listitem')).toHaveCount(7)
+  await expect(page.getByRole('navigation').getByTitle('7 overdue follow-ups')).toBeVisible()
   await page.reload()
-  await expect(overdue.getByRole('listitem')).toHaveCount(8)
-  await page.goto('/contacts/1')
+  await expect(overdue.getByRole('listitem')).toHaveCount(7)
+  await page.goto(record)
   await expect(page.getByRole('checkbox', { name: 'Done: Chase the invoice' })).toBeChecked()
 })
 

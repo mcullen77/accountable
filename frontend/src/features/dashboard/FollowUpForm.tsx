@@ -3,14 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
-import { listQuery, useAddFollowUp } from '../../api/queries'
+import { listQuery, useAddFollowUp, useToday } from '../../api/queries'
 import { LOGGED_KINDS } from '../../components/activityKinds'
 import { ChoiceField } from '../../components/ChoiceField'
 import { Combobox } from '../../components/Combobox'
 import { TextArea, TextField } from '../../components/Field'
 import { FormDialog } from '../../components/FormDialog'
 import { ContactsIcon, DealsIcon } from '../../components/icons'
-import { followUpSchema } from '../../lib/schemas'
+import { type followUpSchema, followUpSchemaFor } from '../../lib/schemas'
 
 const ABOUT = [
   { value: 'deal', name: 'Deal', icon: DealsIcon },
@@ -19,9 +19,10 @@ const ABOUT = [
 
 /** Adds a follow-up to any deal or contact, without opening its page first. */
 export function FollowUpForm({ onClose }: { onClose: () => void }) {
+  const today = useToday()
   const save = useAddFollowUp()
   const form = useForm<z.input<typeof followUpSchema>, unknown, z.output<typeof followUpSchema>>({
-    resolver: zodResolver(followUpSchema),
+    resolver: zodResolver(followUpSchemaFor(today)),
     mode: 'onTouched',
     defaultValues: { about: 'deal', record_id: null, kind: 'note', description: '', follow_up_date: '' },
   })
@@ -67,6 +68,7 @@ export function FollowUpForm({ onClose }: { onClose: () => void }) {
         label="Follow-up date"
         required
         type="date"
+        min={today}
         max="9999-12-31"
         error={errors.follow_up_date?.message}
         {...form.register('follow_up_date')}

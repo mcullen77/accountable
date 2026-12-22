@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import type { z } from 'zod'
 import { type ActivityOwner, useSaveActivity, useToday } from '../api/queries'
 import type { Activity, LoggedKind } from '../api/types'
-import { activitySchema } from '../lib/schemas'
+import { type activitySchema, activitySchemaFor } from '../lib/schemas'
 import { LOGGED_KINDS } from './activityKinds'
 import { ChoiceField } from './ChoiceField'
 import { CheckField, Pair, TextArea, TextField } from './Field'
@@ -16,7 +16,7 @@ export function ActivityDialog({ target, onClose }: { target: Activity | Activit
   const activity = 'id' in target ? target : null
   const save = useSaveActivity(target)
   const form = useForm<z.input<typeof activitySchema>, unknown, z.output<typeof activitySchema>>({
-    resolver: zodResolver(activitySchema),
+    resolver: zodResolver(activitySchemaFor(today, activity)),
     mode: 'onTouched',
     defaultValues: {
       kind: activity ? (activity.kind as LoggedKind) : 'note',
@@ -46,13 +46,14 @@ export function ActivityDialog({ target, onClose }: { target: Activity | Activit
           label="Date and time"
           required
           type="datetime-local"
-          max="9999-12-31T23:59"
+          max={`${today}T23:59`}
           error={errors.occurred_at?.message}
           {...form.register('occurred_at')}
         />
         <TextField
           label="Follow-up date"
           type="date"
+          min={today}
           max="9999-12-31"
           hint="Optional"
           error={errors.follow_up_date?.message}

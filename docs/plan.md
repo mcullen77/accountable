@@ -223,10 +223,10 @@ Raise any you disagree with before the build starts.
 | `test_rules.py` | Each stage's usual probability; expected revenue; late means open and before today, so not today and not Won or Lost; overdue is before today, upcoming is today or later |
 | `test_move_deal.py` | Probability follows the stage; the entry's text and time; Won and Lost set the close date; Won makes the contact a customer, and works with no contact; Lost keeps its reason; Won to Lost and back; reopening keeps the close date, status and reason; every move raises or keeps `furthest_stage` correctly; a failure part-way changes nothing |
 | `test_positions.py` | Drop at the top, middle and bottom; reorder in a column adds no entry and keeps a hand-set probability; hidden Won and Lost deals; a `before_deal_id` from another column is refused |
-| `test_deals.py` | Default and typed probability; typed values win when the stage changes in the same save; organization required; a deal with no organization can still be moved; creating in each stage |
+| `test_deals.py` | Close dates: today or later while open, today or earlier once Won or Lost, and a saved date left alone. Default and typed probability; typed values win when the stage changes in the same save; organization required; a deal with no organization can still be moved; creating in each stage |
 | `test_main_contact.py` | Only the deal's organization's contacts are accepted; cleared when the deal's organization changes, or the contact moves or is left with none |
 | `test_deletes.py` | Each delete rule, what is kept as well as what goes, and that the counts in the confirmation are right |
-| `test_activities.py` | Exactly one of contact and deal; follow-up and done; stage-change entries can't be edited or deleted |
+| `test_activities.py` | No activity in the future and no new follow-up in the past, with saved dates left alone. Exactly one of contact and deal; follow-up and done; stage-change entries can't be edited or deleted |
 | `test_timelines.py` | What each timeline includes; newest first, with ties in order; no duplicates; a contact who moves takes their history; a new main contact sees the deal's history |
 | `test_dashboard.py` | Twelve months including empty ones, across a year end; open pipeline totals; the funnel for won, lost, reopened and created-as-Lost deals; it never widens; follow-up order; 15 recent activities |
 | `test_pipeline.py` | A deal closed 90 days ago shows and one closed 91 days ago doesn't; column and board totals |
@@ -243,9 +243,9 @@ Raise any you disagree with before the build starts.
 |---|---|
 | `format.test.ts` | $48,200, $48.2k and $1.2M, including the rounding between k and M; 22 Dec 2026 and 22 Dec 2026, 14:05; no date shifts by time zone |
 | `rules.test.ts` | Late and overdue at the boundaries; column and board totals after a move |
-| `schemas.test.ts` | Each form's required fields, limits and exact messages |
+| `schemas.test.ts` | Each form's required fields, limits and exact messages; the date rules, and saved dates left alone |
 | `DataTable.test.tsx` | Sorting text, money and dates; `aria-sort`; search returns to page 1; paging; the empty message |
-| `DealForm.test.tsx` | Stage updates probability; the contact picker follows the organization; the warning about losing the main contact; suggested close dates |
+| `DealForm.test.tsx` | Stage updates probability; the contact picker follows the organization; the warning about losing the main contact; suggested close dates; the close date's rule follows the stage |
 | `useToday.test.tsx` | The date changes when the app is left open past midnight |
 | `keyboardMovement.test.ts` | Arrow keys within a column, across columns and into an empty one |
 
@@ -328,6 +328,7 @@ Each requirement has an ID to use in test names, such as `P4: Lost asks for a re
 | P11 | Late deals stand out in the table and on the board | Five sections | 4 | `test_rules`, `rules`, `4-pipeline` |
 | P12 | Won and Lost columns show only the last 90 days | Five sections | 4 | `test_pipeline`, `4-pipeline` |
 | P13 | The board works without dragging, and by keyboard | Activities and stage changes | 4 | `keyboardMovement`, `4-pipeline` |
+| P14 | An open deal's new close date is today or later, and a Won or Lost deal's is today or earlier; a saved date is left alone | Dates in the past and the future | 5 | `test_deals`, `test_api`, `schemas`, `DealForm`, `4-pipeline` |
 
 **Activities and follow-ups**
 
@@ -341,6 +342,7 @@ Each requirement has an ID to use in test names, such as `P4: Lost asks for a re
 | A6 | An organization's timeline combines contacts and deals, each activity once and labelled | Five sections | 3 | `test_timelines`, `3-links` |
 | A7 | Timelines follow current links, so a contact takes their history with them | Five sections | 3 | `test_timelines` |
 | A8 | Follow-ups are upcoming or overdue until marked done, from the dashboard or a timeline | Activities and stage changes | 5 | `test_rules`, `rules`, `test_activities`, `5-timelines` |
+| A9 | An activity can't be in the future, and a new follow-up can't be in the past; a saved date is left alone | Dates in the past and the future | 5 | `test_activities`, `test_api`, `schemas`, `5-timelines` |
 
 **Dashboard**
 

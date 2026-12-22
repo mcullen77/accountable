@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -6,6 +6,8 @@ from backend import rules
 from backend.errors import FieldError
 from backend.services import contacts, deals, organizations, timeline
 from backend.tests.conftest import NOW, TODAY
+
+YESTERDAY, TOMORROW = TODAY - timedelta(days=1), TODAY + timedelta(days=1)
 
 
 @pytest.mark.parametrize("stage", rules.STAGE_IDS)
@@ -52,7 +54,7 @@ def test_P1_the_edit_form_goes_through_move_deal(conn, make):
     other = make.deal("Other", organization, stage="won")
     data = make.deal_data(organization_id=organization, main_contact_id=contact)
     deal = deals.create_deal(conn, data, NOW)["id"]
-    edited = deals.update_deal(conn, deal, data | {"stage": "won"}, NOW)
+    edited = deals.update_deal(conn, deal, data | {"stage": "won", "close_date": TODAY}, NOW)
     assert contacts.get_contact(conn, contact)["status"] == "customer"
     assert [entry["to_stage"] for entry in timeline.of_deal(conn, deal)] == ["won"]
     assert (edited["position"], deals.get_deal(conn, other)["position"]) == (0, 1)
@@ -87,3 +89,39 @@ def test_R8_a_deal_with_no_organization_can_still_be_moved(conn, make):
     organizations.delete_organization(conn, organization)
     moved = deals.move_deal(conn, deal, "won", NOW)
     assert (moved["organization_id"], moved["organization_name"], moved["stage"]) == (None, None, "won")
+
+
+@pytest.mark.parametrize("stage", rules.STAGE_IDS)
+def test_P14_a_new_close_date_fits_the_stage(conn, make, stage):
+    allowed, refused = (TOMORROW, YESTERDAY) if rules.is_open(stage) else (YESTERDAY, TOMORROW)
+    data = make.deal_data(stage=stage, close_date=TODAY)
+    deal = deals.create_deal(conn, data, NOW)["id"]
+    assert deals.update_deal(conn, deal, data | {"close_date": allowed}, NOW)["close_date"] == allowed
+    for save in (
+        lambda: deals.create_deal(conn, data | {"close_date": refused}, NOW),
+        lambda: deals.update_deal(conn, deal, data | {"close_date": refused}, NOW),
+    ):
+        with pytest.raises(FieldError) as error:
+            save()
+        assert error.value.field == "close_date"
+
+
+def test_P14_a_late_deal_can_be_edited_and_moved_without_a_new_date(conn, make):
+    data = make.deal_data(close_date=YESTERDAY)
+    deal = deals.create_deal(conn, data, NOW - timedelta(days=30))["id"]
+    edited = deals.update_deal(conn, deal, data | {"name": "New name", "stage": "proposal"}, NOW)
+    assert (edited["name"], edited["stage"], edited["close_date"]) == ("New name", "proposal", YESTERDAY)
+
+
+def test_P14_reopening_in_the_form_keeps_a_past_close_date(conn, make):
+    data = make.deal_data(stage="won", close_date=YESTERDAY)
+    deal = deals.create_deal(conn, data, NOW)["id"]
+    assert deals.update_deal(conn, deal, data | {"stage": "new"}, NOW)["close_date"] == YESTERDAY
+
+
+def test_P14_closing_a_deal_does_not_keep_a_future_date(conn, make):
+    data = make.deal_data(close_date=TOMORROW)
+    deal = deals.create_deal(conn, data, NOW)["id"]
+    with pytest.raises(FieldError):
+        deals.update_deal(conn, deal, data | {"stage": "won"}, NOW)
+    assert deals.get_deal(conn, deal)["stage"] == "new"

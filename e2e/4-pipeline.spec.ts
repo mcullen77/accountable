@@ -52,7 +52,7 @@ test('P9: the totals change on the drop, before the save has finished', async ({
   await expect(page.getByText('Expected revenue$664.6k')).toBeVisible()
 })
 
-test('P3, P6: Won sets the close date and makes the contact a customer', async ({ page, app }) => {
+test('P3, P6, P14: Won sets the close date and makes the contact a customer', async ({ page, app }) => {
   const lead = (await app.get('/contacts')).find((contact: { status: string; organization_id: number | null }) => contact.status === 'lead' && contact.organization_id)
   const deal = await app.send('POST', '/deals', {
     name: 'Soon won', organization_id: lead.organization_id, main_contact_id: lead.id, value_cents: 100_000, close_date: '2027-03-01',
@@ -68,6 +68,9 @@ test('P3, P6: Won sets the close date and makes the contact a customer', async (
 
   await page.goto(`/deals/${deal.id}`)
   await page.getByRole('main').getByRole('button', { name: 'Edit', exact: true }).click()
+  await dialog(page).getByLabel('Close date').fill('2026-12-23')
+  await dialog(page).getByRole('button', { name: 'Save deal' }).click()
+  await expect(dialog(page).getByText('Choose today or earlier for a deal that is won or lost')).toBeVisible()
   await dialog(page).getByLabel('Close date').fill('2026-12-15')
   await save(page, 'Save deal')
   await expect(detail(page, 'Close date')).toHaveText('15 Dec 2026')

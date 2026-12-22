@@ -1,6 +1,7 @@
 // What each form accepts. The backend checks the same rules with the same messages: see backend/models.py.
 import { z } from 'zod'
-import { STAGE_IDS } from './rules'
+import type { Activity, Deal } from '../api/types'
+import { isOpen, STAGE_IDS } from './rules'
 
 const optional = (maximum: number) =>
   z
@@ -75,6 +76,24 @@ export const dealSchema = z.object({
   lost_reason: optional(500),
 })
 
+/** The deal form's checks, with the close date's rule for its stage. A saved date is left alone unless the deal closes now. */
+export const dealSchemaFor = (today: string, saved?: Pick<Deal, 'stage' | 'close_date'>) => {
+  type Values = z.output<typeof dealSchema>
+  const isSaved = ({ stage, close_date }: Values) =>
+    close_date === saved?.close_date && (stage === saved.stage || isOpen(stage))
+  // Checked even while other fields are wrong, so every message shows at once
+  const options = (error: string) => ({ path: ['close_date'], error, when: () => true })
+  return dealSchema
+    .refine(
+      (deal) => !deal.close_date || !isOpen(deal.stage) || isSaved(deal) || deal.close_date >= today,
+      options('Choose today or later while the deal is open'),
+    )
+    .refine(
+      (deal) => !deal.close_date || isOpen(deal.stage) || isSaved(deal) || deal.close_date <= today,
+      options('Choose today or earlier for a deal that is won or lost'),
+    )
+}
+
 const kind = z.enum(['note', 'call', 'email'])
 const description = z.string().trim().min(1, 'Enter a description').max(5000, 'Use 5,000 characters or fewer')
 
@@ -92,6 +111,21 @@ export const activitySchema = z.object({
   done: z.boolean(),
 })
 
+const LATER = 'Choose today or later'
+
+/** The activity form's checks, with its dates against today. Saved dates are left alone. The backend checks the time of day. */
+export const activitySchemaFor = (today: string, saved?: Pick<Activity, 'occurred_at' | 'follow_up_date'> | null) =>
+  activitySchema.extend({
+    occurred_at: activitySchema.shape.occurred_at.refine(
+      (time) => time === saved?.occurred_at.slice(0, 16) || time.slice(0, 10) <= today,
+      'Choose now or earlier. For something still to do, add a follow-up date',
+    ),
+    follow_up_date: activitySchema.shape.follow_up_date.refine(
+      (date) => !date || date === saved?.follow_up_date || date >= today,
+      LATER,
+    ),
+  })
+
 /** A follow-up added from the dashboard: an activity that must have a follow-up date. */
 export const followUpSchema = z.object({
   about: z.enum(['deal', 'contact']),
@@ -104,5 +138,10 @@ export const followUpSchema = z.object({
   description,
   follow_up_date: z.string().min(1, 'Choose a follow-up date').refine((text) => !text || isDate(text), 'Enter a valid date'),
 })
+
+export const followUpSchemaFor = (today: string) =>
+  followUpSchema.extend({
+    follow_up_date: followUpSchema.shape.follow_up_date.refine((date) => !date || date >= today, LATER),
+  })
 
 export const lostReasonSchema = z.object({ lost_reason: optional(500) })

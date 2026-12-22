@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest'
 import type { ZodType } from 'zod'
-import { activitySchema, contactSchema, dealSchema, followUpSchema, lostReasonSchema, organizationSchema } from './schemas'
+import {
+  activitySchema,
+  activitySchemaFor,
+  contactSchema,
+  dealSchema,
+  dealSchemaFor,
+  followUpSchema,
+  followUpSchemaFor,
+  lostReasonSchema,
+  organizationSchema,
+} from './schemas'
 
 const ORGANIZATION = { name: 'Acme', website: '', industry: '', notes: '' }
 const CONTACT = { name: 'Sam', email: '', phone: '', job_title: '', organization_id: null, status: 'lead' }
@@ -73,3 +83,53 @@ test.each(['acme.example', 'acme.example:8080/a?b=c', 'https://www.acme.example'
   'website %s is accepted',
   (website) => expect(errors(organizationSchema, { ...ORGANIZATION, website })).toEqual({}),
 )
+
+const [YESTERDAY, TODAY, TOMORROW] = ['2026-12-21', '2026-12-22', '2026-12-23']
+const LATER = { follow_up_date: 'Choose today or later' }
+
+describe('A9: activity dates', () => {
+  const FUTURE = { occurred_at: 'Choose now or earlier. For something still to do, add a follow-up date' }
+  test('an activity can be in the past but not on a later day', () => {
+    const check = (occurred_at: string) => errors(activitySchemaFor(TODAY), { ...ACTIVITY, occurred_at })
+    expect(check('2025-01-01T09:00')).toEqual({})
+    expect(check(`${TODAY}T23:59`)).toEqual({})
+    expect(check(`${TOMORROW}T00:00`)).toEqual(FUTURE)
+    expect(check('')).toEqual({ occurred_at: 'Choose a date and time' })
+  })
+  test('a new follow-up is today or later', () => {
+    for (const [schema, values] of [[activitySchemaFor(TODAY), ACTIVITY], [followUpSchemaFor(TODAY), FOLLOW_UP]] as const) {
+      expect(errors(schema, { ...values, follow_up_date: TODAY })).toEqual({})
+      expect(errors(schema, { ...values, follow_up_date: YESTERDAY })).toEqual(LATER)
+    }
+    expect(errors(followUpSchemaFor(TODAY), { ...FOLLOW_UP, follow_up_date: '' })).toEqual({
+      follow_up_date: 'Choose a follow-up date',
+    })
+  })
+  test('saved dates are left alone', () => {
+    const saved = { occurred_at: `${TOMORROW}T09:00:00`, follow_up_date: YESTERDAY }
+    const values = { ...ACTIVITY, occurred_at: `${TOMORROW}T09:00`, follow_up_date: YESTERDAY }
+    expect(errors(activitySchemaFor(TODAY, saved), values)).toEqual({})
+    expect(errors(activitySchemaFor(TODAY, saved), { ...values, follow_up_date: '2026-12-20' })).toEqual(LATER)
+  })
+})
+
+describe('P14: close dates', () => {
+  const OPEN = { close_date: 'Choose today or later while the deal is open' }
+  const CLOSED = { close_date: 'Choose today or earlier for a deal that is won or lost' }
+  const check = (stage: string, close_date: string, saved?: Parameters<typeof dealSchemaFor>[1]) =>
+    errors(dealSchemaFor(TODAY, saved), { ...DEAL, stage, close_date })
+
+  test('fit the stage', () => {
+    expect([check('new', YESTERDAY), check('new', TODAY), check('new', TOMORROW)]).toEqual([OPEN, {}, {}])
+    expect([check('won', YESTERDAY), check('won', TODAY), check('lost', TOMORROW)]).toEqual([{}, {}, CLOSED])
+    expect(check('new', '')).toEqual({ close_date: 'Choose a close date' })
+  })
+  test('are left alone when saved, unless the deal closes now', () => {
+    expect(check('proposal', YESTERDAY, { stage: 'new', close_date: YESTERDAY })).toEqual({})
+    expect(check('new', YESTERDAY, { stage: 'won', close_date: YESTERDAY })).toEqual({})
+    expect(check('won', TOMORROW, { stage: 'new', close_date: TOMORROW })).toEqual(CLOSED)
+  })
+  test('are checked while other fields are wrong', () => {
+    expect(errors(dealSchemaFor(TODAY), { ...DEAL, name: '', close_date: YESTERDAY })).toEqual({ name: 'Enter a name', ...OPEN })
+  })
+})

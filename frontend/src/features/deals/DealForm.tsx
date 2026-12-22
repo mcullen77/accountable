@@ -11,7 +11,7 @@ import { Pair, SelectField, TextArea, TextField, Warning } from '../../component
 import { FormDialog } from '../../components/FormDialog'
 import { addDays } from '../../lib/format'
 import { isOpen, STAGE_IDS, STAGE_NAMES, usualProbability } from '../../lib/rules'
-import { dealSchema } from '../../lib/schemas'
+import { type dealSchema, dealSchemaFor } from '../../lib/schemas'
 
 const STAGES = STAGE_IDS.map((value) => ({ value, name: STAGE_NAMES[value] }))
 
@@ -42,7 +42,7 @@ export function DealForm({ deal, organizationId, stage: startStage = 'new', onCl
   const firstStage = deal?.stage ?? startStage
   const suggested = useRef(suggestedClose(firstStage))
   const form = useForm<z.input<typeof dealSchema>, unknown, z.output<typeof dealSchema>>({
-    resolver: zodResolver(dealSchema),
+    resolver: zodResolver(dealSchemaFor(today, deal)),
     mode: 'onTouched',
     defaultValues: {
       name: deal?.name ?? '',
@@ -66,6 +66,8 @@ export function DealForm({ deal, organizationId, stage: startStage = 'new', onCl
       form.setValue('close_date', close, { shouldValidate: true })
     }
     suggested.current = close
+    // The same date can be right for one stage and wrong for another
+    void form.trigger('close_date')
   }
   const onOrganizationChange = (id: number | null) => {
     form.setValue('main_contact_id', deal && id === deal.organization_id ? deal.main_contact_id : null)
@@ -147,7 +149,8 @@ export function DealForm({ deal, organizationId, stage: startStage = 'new', onCl
           label="Close date"
           required
           type="date"
-          max="9999-12-31"
+          min={isOpen(stage) ? today : undefined}
+          max={isOpen(stage) ? '9999-12-31' : today}
           error={errors.close_date?.message}
           {...form.register('close_date')}
         />

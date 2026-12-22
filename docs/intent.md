@@ -34,6 +34,17 @@ When a deal moves to another stage, including Won or Lost, an entry such as "Mov
 
 On the pipeline, a card's stage can also be changed without dragging, so the board works by keyboard.
 
+### Dates in the past and the future
+
+A date has to make sense for what it records, and the form says so if it doesn't:
+
+- **When an activity happened** can be in the past, so Friday's call can be logged on Monday, but not in the future. Something still to do is a follow-up.
+- **A follow-up date** is today or later.
+- **An open deal's close date** is when it's expected to close, so it is today or later.
+- **A Won or Lost deal's close date** is when it closed, so it is today or earlier. It can be put in after the fact, and the dashboard counts the deal in the month it closed. The stage-change entry still shows when the deal was moved.
+
+These apply when a date is entered or changed. A date that was right when it was saved never stops the rest of a record being edited, such as the value of a deal that is now late or the description of an overdue follow-up. A deal reopened from Won or Lost keeps its close date, so it can show as late until a new one is chosen.
+
 ### Four kinds of record
 
 - **Organization**: a company we do business with. Name, website, industry and notes. An organization has many contacts and many deals.
@@ -60,7 +71,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 - The technology in `docs/TECH_STACK.md`.
 - It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use. Node and uv must be installed first, as documented; that one command then installs anything else missing and starts the app.
 - Nothing is loaded from the internet while it runs: fonts, icons and libraries are bundled. The brand's Google Fonts are bundled from npm packages rather than loaded from Google.
-- "Today" (for late deals, overdue follow-ups and close dates) is the computer's local date.
+- "Today" (for late deals, overdue follow-ups and close dates) is the computer's local date. Times are the computer's local time, saved without a time zone. That suits one person on one computer, but not a shared, deployed app: see Open questions.
 - It works in Chrome and Edge.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch. It asks for confirmation first, which a flag can skip for scripts, and saves a timestamped copy of the old database file before resetting.
@@ -72,7 +83,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 2. Organizations, contacts (leads, qualified contacts and customers) and deals can each be added, found by searching, sorted, edited and deleted from their tables, and every change is still there after a refresh and after a restart. Deleting asks first, and the linked records are kept or deleted as described under Deleting. The header search finds any of them. The reset command asks first, backs up the old data and brings back the sample data.
 3. Contacts can be filtered by status, and each record's page shows the records it's linked to. An organization's page shows the combined timeline of its contacts and deals, with each activity once.
 4. Dragging a deal to another column on the pipeline changes its stage and its probability of close (to the stage's usual probability), and the deals list shows both. Moving a deal to Won or Lost sets its close date to today; Won makes its main contact a customer, and Lost asks for an optional reason. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, late deals stand out, and the Won and Lost columns show only deals closed in the last 90 days.
-5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. One logged on a deal also appears in its main contact's timeline. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
+5. A date that makes no sense is refused with a clear message, as described under Dates in the past and the future. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. One logged on a deal also appears in its main contact's timeline. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
 6. The dashboard's figures match the data, and they reflect a deal marked won or a new follow-up.
 7. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
 8. Before it's called done, the coding agent has used it end to end in a real browser, the way a salesperson would: every section and every action above, by mouse and by keyboard, each screen checked by eye, with no errors in the browser's console. It shares screenshots of every screen, and the product owner gives the final sign-off, including on criterion 7. Passing tests is necessary, but it isn't enough.
@@ -82,3 +93,4 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 
 - Sign-in, several people sharing the same data, and a record of who did what are for a later intent.
 - Making Accountable available to people beyond the computer it runs on is for later too.
+- **Needed before it is deployed or shared: time zones.** A server's clock is usually UTC, so during British Summer Time automatic entries would be an hour behind and "today" would be wrong between midnight and 1am. Proposed, for the product owner to confirm: save times in UTC and show them in each person's own time zone; keep close dates and follow-up dates as plain dates; and work out "today" in one business time zone, Europe/London, so everyone sees the same deals as late. Until then, times logged in the hour the clocks go back, or while travelling with the computer's clock changed, can appear out of order.

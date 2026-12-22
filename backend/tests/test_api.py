@@ -156,12 +156,29 @@ def test_R6_contact_messages(client, field, value, message):
         ("probability", -1, "Enter a probability from 0 to 100"),
         ("close_date", None, "Choose a close date"),
         ("close_date", "2026-02-30", "Enter a valid date"),
+        ("close_date", "2026-12-21", "Choose today or later while the deal is open"),
         ("stage", "maybe", "Choose a stage"),
         ("main_contact_id", 80, "Choose a contact who belongs to this organization"),
     ],
 )
 def test_R6_R7_deal_messages(client, field, value, message):
     assert errors(client.post("/api/deals", json=DEAL | {field: value})) == {field: message}
+
+
+def test_P14_a_won_deal_cannot_close_in_the_future(client):
+    message = "Choose today or earlier for a deal that is won or lost"
+    assert errors(client.post("/api/deals", json=DEAL | {"stage": "won"})) == {"close_date": message}
+
+
+@pytest.mark.parametrize(
+    "field,value,message",
+    [
+        ("occurred_at", "2026-12-23T00:00", "Choose now or earlier. For something still to do, add a follow-up date"),
+        ("follow_up_date", "2026-12-21", "Choose today or later"),
+    ],
+)
+def test_A9_activity_date_messages(client, field, value, message):
+    assert errors(client.post("/api/activities", json=ACTIVITY | {field: value})) == {field: message}
 
 
 def test_R6_a_message_for_every_field_at_once(client):

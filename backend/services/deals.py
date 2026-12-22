@@ -48,6 +48,8 @@ def create_deal(conn: Connection, data: dict, now: datetime) -> dict:
     stage = data["stage"]
     _check_links(conn, data["organization_id"], data["main_contact_id"])
     probability = data["probability"]
+    close_date = data["close_date"] or _default_close_date(stage, now.date())
+    _check_close_date(stage, close_date, now.date())
     values = {
         "name": data["name"],
         "organization_id": data["organization_id"],
@@ -55,7 +57,7 @@ def create_deal(conn: Connection, data: dict, now: datetime) -> dict:
         "stage": stage,
         "value_cents": data["value_cents"],
         "probability": rules.usual_probability(stage) if probability is None else probability,
-        "close_date": data["close_date"] or _default_close_date(stage, now.date()),
+        "close_date": close_date,
         "position": 0,
         "furthest_stage": rules.furthest_on_create(stage),
         "created_at": now,
@@ -80,6 +82,10 @@ def update_deal(conn: Connection, deal_id: int, data: dict, now: datetime) -> di
     stage_changes = data["stage"] != before["stage"]
     if data["close_date"] is None and not stage_changes:
         raise FieldError("close_date", "Choose a close date")
+    # A saved date is left alone, so a late deal can be edited or reopened. One that closes now is always checked.
+    closes_now = stage_changes and not rules.is_open(data["stage"])
+    if data["close_date"] and (closes_now or data["close_date"] != before["close_date"]):
+        _check_close_date(data["stage"], data["close_date"], now.date())
 
     conn.execute(
         update(deals)
@@ -184,6 +190,14 @@ def _default_close_date(stage: str, today: date) -> date:
     if rules.is_open(stage):
         raise FieldError("close_date", "Choose a close date")
     return today
+
+
+def _check_close_date(stage: str, close_date: date, today: date) -> None:
+    """An open deal's date is when it should close, and a Won or Lost deal's is when it did."""
+    if rules.is_open(stage) and close_date < today:
+        raise FieldError("close_date", "Choose today or later while the deal is open")
+    if not rules.is_open(stage) and close_date > today:
+        raise FieldError("close_date", "Choose today or earlier for a deal that is won or lost")
 
 
 def _check_links(conn: Connection, organization_id: int, main_contact_id: int | None) -> None:

@@ -1,9 +1,11 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
 from backend.services import dashboard, deals
 from backend.tests.conftest import NOW, TODAY
+
+EARLIER = NOW - timedelta(days=30)
 
 
 def test_B1_twelve_months_across_a_year_end(conn, make):
@@ -30,7 +32,8 @@ def test_B1_twelve_months_across_a_year_end(conn, make):
 def test_B2_open_pipeline_and_expected_revenue(conn, make):
     organization = make.organization()
     make.deal("A", organization, value_cents=100_00)
-    make.deal("B", organization, stage="negotiation", value_cents=200_00, close_date=TODAY - timedelta(days=1))
+    yesterday = TODAY - timedelta(days=1)
+    make.deal("B", organization, now=EARLIER, stage="negotiation", value_cents=200_00, close_date=yesterday)
     make.deal("C", organization, stage="negotiation", value_cents=300_00, probability=50)
     make.deal("W", organization, stage="won")
     make.deal("L", organization, stage="lost", close_date=date(2026, 1, 1))
@@ -46,7 +49,8 @@ def test_B3_the_funnel_counts_the_furthest_stage(conn, make):
     organization = make.organization()
 
     def deal(name, *path):
-        made = make.deal(name, organization, stage=path[0], value_cents=100_00, close_date=date(2020, 1, 1))
+        then = datetime(2020, 1, 1)
+        made = make.deal(name, organization, now=then, stage=path[0], value_cents=100_00, close_date=then.date())
         for stage in path[1:]:
             deals.move_deal(conn, made, stage, NOW)
 
@@ -75,7 +79,8 @@ def test_B3_an_empty_database_has_empty_figures(conn):
 def test_B4_follow_up_order(conn, make):
     contact = make.contact()
     for days in (3, -1, 0, -9, 400):
-        make.activity(contact_id=contact, description=str(days), follow_up_date=TODAY + timedelta(days=days))
+        due = TODAY + timedelta(days=days)
+        make.activity(contact_id=contact, now=EARLIER, description=str(days), follow_up_date=due)
     make.activity(contact_id=contact, description="done", follow_up_date=TODAY, done=True)
     figures = dashboard.get_dashboard(conn, TODAY)
     assert [item["description"] for item in figures["overdue"]] == ["-9", "-1"]
@@ -95,8 +100,8 @@ def test_B4_the_fifteen_latest_activities(conn, make):
 def test_A8_P11_sidebar_counts(conn, make, days, count):
     organization = make.organization()
     day = TODAY + timedelta(days=days)
-    make.deal(organization_id=organization, close_date=day)
-    make.activity(contact_id=make.contact(), follow_up_date=day)
+    make.deal(organization_id=organization, now=EARLIER, close_date=day)
+    make.activity(contact_id=make.contact(), now=EARLIER, follow_up_date=day)
     assert dashboard.get_counts(conn, TODAY) == {
         "overdue_follow_ups": count, "late_deals": count, "deals": 1, "organizations": 1, "contacts": 1
     }  # fmt: skip

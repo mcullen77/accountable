@@ -57,6 +57,7 @@ class Make:
         return contacts.create_contact(self.conn, data, NOW)["id"]
 
     def deal_data(self, name="Renewal", organization_id=None, **values):
+        closed = values.get("stage") in ("won", "lost")
         return {
             "name": name,
             "organization_id": organization_id or self.organization(),
@@ -64,24 +65,26 @@ class Make:
             "stage": "new",
             "value_cents": 1_000_000,
             "probability": None,
-            "close_date": date(2027, 1, 21),
+            "close_date": TODAY if closed else date(2027, 1, 21),
             "lost_reason": None,
         } | values
 
-    def deal(self, name="Renewal", organization_id=None, **values):
-        return deals.create_deal(self.conn, self.deal_data(name, organization_id, **values), NOW)["id"]
+    def deal(self, name="Renewal", organization_id=None, now=NOW, **values):
+        """An earlier "now" makes a deal that is late by NOW."""
+        return deals.create_deal(self.conn, self.deal_data(name, organization_id, **values), now)["id"]
 
-    def activity(self, contact_id=None, deal_id=None, description="Spoke", **values):
+    def activity(self, contact_id=None, deal_id=None, description="Spoke", now=NOW, **values):
+        """An earlier "now" makes a follow-up that is overdue by NOW."""
         data = {
             "kind": "call",
             "contact_id": contact_id,
             "deal_id": deal_id,
             "description": description,
-            "occurred_at": NOW,
+            "occurred_at": now,
             "follow_up_date": None,
             "done": False,
         } | values
-        return activities.create_activity(self.conn, data, NOW)["id"]
+        return activities.create_activity(self.conn, data, now)["id"]
 
 
 @pytest.fixture
