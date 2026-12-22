@@ -15,11 +15,11 @@ export function ContactPage() {
       kind="contacts"
       query={query}
       details={(contact) => [
-        ['Status', <StatusBadge status={contact.status} />],
         ['Organization', <OrganizationLink record={contact} />],
         ['Job title', contact.job_title],
         ['Email', contact.email && <a className="link" href={`mailto:${contact.email}`}>{contact.email}</a>],
         ['Phone', contact.phone && <a className="link" href={`tel:${contact.phone}`}>{contact.phone}</a>],
+        ['Status', <StatusBadge status={contact.status} />],
       ]}
       form={(contact, onClose) => <ContactForm contact={contact} onClose={onClose} />}
     >

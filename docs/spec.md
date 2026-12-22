@@ -35,6 +35,10 @@ The 13 choices under "Choices the spec leaves open" in `docs/plan.md` were built
 22. **`httpx2` replaces `httpx`** in the backend tests, because Starlette's test client now deprecates `httpx`.
 23. **Vite runs with `--bypass-lock`.** Vite 8 otherwise allows one server per project, and the tests need several. `npm run dev` checks its ports itself.
 24. **Narrow windows.** All six pipeline columns fit from 1280px; below that the board scrolls sideways. Tables that are too wide also scroll, with Edit and Delete always in view, and long emails are cut short in the table. Below 1150px the funnel and the open pipeline sit one above the other.
+25. **Details matched to the mockup** after comparing screenshots: its sidebar, note and search icons (drawn in `components/icons.ts`, where lucide's look different), filled sort arrows, "(required)" after field names, and the order of details on record pages. Kept from this spec where the mockup is simpler: the card handle, stage dots on stage changes, extra form fields, 25 rows a page, and figures in JetBrains Mono on record pages.
+26. **Lighter buttons than the mockup**, at the product owner's request: Edit and Delete are pencil and bin icons in tables and on record pages, with their names as tooltips and for screen readers, and "Add deal" in each stage header is a plain "+ Add deal" link.
+27. **Follow-ups can be added from the dashboard**, at the product owner's request. "Add follow-up" in the Follow-ups panel asks for the deal or contact, type, description and follow-up date, and saves an ordinary activity dated now. The deal or contact named under each follow-up, and in activity lists, is coloured so it's clear it is a link.
+28. **Deals can be filtered by stage**, with buttons like those for contact status. The filter is in the address, so it survives a refresh. On the dashboard, the open pipeline's bar is no longer a link; the number of deals beside each stage is, and opens the Deals table filtered to that stage.
 
 ## Scope
 
@@ -288,7 +292,7 @@ Top to bottom:
 3. **Deals won by month**: bar chart, Cerulean bars, the remaining third.
 4. **Pipeline**: two parts side by side.
    - *Funnel* (All deals): horizontal bars, one per stage from New to Won, centred so they taper, each in its stage colour, labelled with value, count and percent of New.
-   - *Open pipeline by stage*: a single stacked bar of open value across New to Negotiation in stage colours, with a legend row showing each stage's value and expected revenue; clicking a stage opens the Pipeline page.
+   - *Open pipeline by stage*: a single stacked bar of open value across New to Negotiation in stage colours, with a table of each stage's deals, late deals, value and expected revenue, and a total (see decision 28).
 5. **Follow-ups** and **Recent activity**, side by side.
    - Follow-ups: "Overdue" group first, each row with a Raspberry "Overdue" badge and days overdue, then "Upcoming". Each row: checkbox "Mark done", description, the contact or deal (link), follow-up date. Marking done animates the row out and updates counts.
    - Recent activity: icon by kind, description or "Moved from Proposal to Negotiation", the record it belongs to (link), and relative-plus-absolute time ("2 days ago, 20 Dec 2026").

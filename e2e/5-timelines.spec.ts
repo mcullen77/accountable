@@ -1,4 +1,4 @@
-import { dialog, expect, openSection, save, test, timeline } from './fixtures'
+import { choose, dialog, expect, openSection, save, test, timeline } from './fixtures'
 
 test('A1, A4, A5: log, edit and delete an activity on a deal', async ({ page }) => {
   await page.goto('/deals/29')
@@ -77,6 +77,44 @@ test('A8: follow-ups are upcoming or overdue until marked done, from the dashboa
   await expect(overdue.getByRole('listitem')).toHaveCount(8)
   await page.goto('/contacts/1')
   await expect(page.getByRole('checkbox', { name: 'Done: Chase the invoice' })).toBeChecked()
+})
+
+test('A8: a follow-up added from the dashboard, for a deal and for a contact, links to its record', async ({ page }) => {
+  await page.goto('/')
+  const add = page.getByRole('button', { name: 'Add follow-up' })
+  const upcoming = page.getByRole('list', { name: 'Upcoming follow-ups' }).getByRole('listitem')
+  await add.click()
+  await dialog(page).getByRole('button', { name: 'Save follow-up' }).click()
+  for (const message of ['Choose a deal or contact', 'Enter a description', 'Choose a follow-up date']) {
+    await expect(dialog(page).getByText(message, { exact: true })).toBeVisible()
+  }
+  await choose(page, 'Deal', 'Test bench upgrade')
+  await dialog(page).getByText('Call', { exact: true }).click()
+  await dialog(page).getByLabel('Description').fill('Ask about the delivery bay')
+  await dialog(page).getByLabel('Follow-up date').fill('2026-12-23')
+  await save(page, 'Save follow-up')
+  await expect(add).toBeFocused()
+  const added = upcoming.filter({ hasText: 'Ask about the delivery bay' })
+  await expect(added).toContainText('23 Dec 2026')
+  await added.getByRole('link', { name: 'Test bench upgrade' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test bench upgrade')
+  const entry = timeline(page).filter({ hasText: 'Ask about the delivery bay' })
+  await expect(entry).toHaveAttribute('data-kind', 'call')
+  await expect(entry).toContainText('Follow up by 23 Dec 2026')
+
+  // Changing to a contact lets go of the deal
+  await openSection(page, 'Dashboard')
+  await add.click()
+  await choose(page, 'Deal', 'Test bench upgrade')
+  await dialog(page).getByText('Contact', { exact: true }).first().click()
+  await expect(dialog(page).getByRole('combobox', { name: 'Contact' })).toHaveText('Choose a contact')
+  await choose(page, 'Contact', 'Priya Nair')
+  await dialog(page).getByLabel('Description').fill('Wish them a happy new year')
+  await dialog(page).getByLabel('Follow-up date').fill('2027-01-01')
+  await save(page, 'Save follow-up')
+  await upcoming.filter({ hasText: 'happy new year' }).getByRole('link', { name: 'Priya Nair' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Priya Nair')
+  await expect(timeline(page).first()).toContainText('Wish them a happy new year')
 })
 
 test('A8: done from a timeline, and undone', async ({ page }) => {

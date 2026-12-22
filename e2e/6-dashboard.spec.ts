@@ -21,6 +21,11 @@ const trim = (number: number) => number.toFixed(1).replace(/\.0$/, '')
 const short = (dollars: number) =>
   dollars >= 999_950 ? `$${trim(dollars / 1e6)}M` : dollars >= 1000 ? `$${trim(dollars / 1000)}k` : full(dollars)
 
+const dealsAndLate = (deals: Deal[]) => {
+  const late = deals.filter(({ close_date }) => close_date < '2026-12-22').length
+  return `${deals.length} ${deals.length === 1 ? 'deal' : 'deals'}${late ? `, ${late} late` : ''}`
+}
+
 /** The furthest a deal got, worked out from its history alone. */
 async function reached(app: App, deal: Deal) {
   const history: { from_stage: string | null; to_stage: string | null }[] = await app.get(`/deals/${deal.id}/timeline`)
@@ -58,13 +63,30 @@ async function checkFigures(page: Page, app: App) {
   const legend = page.locator('[data-chart=stages] tbody tr')
   for (const [index, stage] of STAGES.slice(0, 4).entries()) {
     const found = open.filter((deal) => deal.stage === stage)
-    await expect(legend.nth(index).getByRole('cell')).toHaveText([short(value(found)), short(expected(found))])
+    await expect(legend.nth(index).getByRole('cell')).toHaveText([dealsAndLate(found), short(value(found)), short(expected(found))])
   }
+  await expect(page.locator('[data-chart=stages] tfoot').getByRole('cell')).toHaveText([
+    dealsAndLate(open),
+    short(value(open)),
+    short(expected(open)),
+  ])
 }
 
 test('B1, B2, B3: every figure matches the records', async ({ page, app }) => {
   await page.goto('/')
   await checkFigures(page, app)
+})
+
+test('B2: a stage on the dashboard opens its deals, and Back returns', async ({ page, app }) => {
+  const deals: Deal[] = await app.get('/deals')
+  const count = deals.filter(({ stage }) => stage === 'proposal').length
+  await page.goto('/')
+  await page.getByRole('link', { name: `${count} deals in Proposal` }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Deals')
+  await expect(page.getByRole('button', { name: `Proposal ${count}`, exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText(`1-${count} of ${count}`)).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
 })
 
 test('B5: winning a deal and adding a follow-up change the figures', async ({ page, app }) => {

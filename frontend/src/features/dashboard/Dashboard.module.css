@@ -102,9 +102,11 @@
   height: 52px;
   margin: 8px 0 14px;
 }
-.stack a {
+.stack div {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  line-height: 1.35;
   min-width: 6px;
   overflow: hidden;
   border-radius: 5px;
@@ -122,12 +124,21 @@
   padding: 7px 0;
   text-align: right;
 }
+.legend th:nth-child(3) {
+  width: 80px;
+}
+.legend th:nth-child(4) {
+  width: 90px;
+}
 .legend thead th {
   font-weight: 400;
   color: var(--soft);
 }
-.legend th:first-child {
+.legend :is(th, td):nth-child(-n + 2) {
   text-align: left;
+}
+.legend tfoot {
+  font-weight: 700;
 }
 
 .group {
@@ -139,6 +150,15 @@
 }
 ul + .group {
   margin-top: 20px;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.heading button {
+  /* Keeps the heading level with the one in the next panel */
+  margin: -9px 0 3px;
 }
 .followUps {
   display: grid;
@@ -171,6 +191,9 @@ ul + .group {
   text-align: right;
 }
 .owner {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   grid-column: 2;
   font-size: 13px;
   color: var(--soft);

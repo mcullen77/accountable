@@ -1,8 +1,10 @@
-// Each worker has its own ports and serves the built app. Each test has its own backend on a fresh copy of the sample data.
-import { copyFileSync, mkdirSync } from 'node:fs'
+// Each worker has its own ports, backend and database, and serves the built app.
+// Starting a backend is slow, so a worker's tests share one. The sample data is restored before each test.
+import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
-import { test as base, expect, type Locator, type Page } from '@playwright/test'
-import { portInUse, ROOT, startBackend, startFrontend, stop, waitForUrl } from '../scripts/processes.mjs'
+import { backup, DatabaseSync } from 'node:sqlite'
+import { test as base, expect, type Locator, type Page, type Request } from '@playwright/test'
+import { delay, portInUse, ROOT, startBackend, startFrontend, stop, waitForUrl } from '../scripts/processes.mjs'
 import { TODAY } from './setup'
 
 export { expect, TODAY }
@@ -28,6 +30,19 @@ export function refuseRealDatabase(database: string) {
 
 interface WorkerFixtures {
   ports: { api: number; web: number }
+  backend: { database: string; url: string; restart: () => Promise<void> }
+}
+
+/** Replace everything in the database with the sample data. SQLite's own backup is safe while the backend is running. */
+async function restoreSample(database: string) {
+  refuseRealDatabase(database)
+  const sample = new DatabaseSync(process.env.ACCOUNTABLE_E2E_SAMPLE!, { readOnly: true })
+  try {
+    await backup(sample, database)
+  } finally {
+    sample.close()
+  }
+  rmSync(path.join(path.dirname(database), 'backups'), { recursive: true, force: true })
 }
 
 export const test = base.extend<{ app: App }, WorkerFixtures>({
@@ -47,18 +62,36 @@ export const test = base.extend<{ app: App }, WorkerFixtures>({
 
   baseURL: async ({ ports }, use) => use(`http://127.0.0.1:${ports.web}`),
 
-  app: async ({ ports }, use, info) => {
-    const database = info.outputPath('app.db')
-    refuseRealDatabase(database)
-    mkdirSync(path.dirname(database), { recursive: true })
-    copyFileSync(process.env.ACCOUNTABLE_E2E_SAMPLE!, database)
-    const url = `http://127.0.0.1:${ports.api}/api`
-    const start = async () => {
-      const backend = startBackend(ports.api, { env: { ACCOUNTABLE_DB: database, ACCOUNTABLE_TODAY: TODAY } })
-      await waitForUrl(`${url}/meta`, backend)
-      return backend
-    }
-    let backend = await start()
+  backend: [
+    async ({ ports }, use, worker) => {
+      const database = path.join(worker.project.outputDir, `backend-${worker.workerIndex}`, 'app.db')
+      refuseRealDatabase(database)
+      mkdirSync(path.dirname(database), { recursive: true })
+      copyFileSync(process.env.ACCOUNTABLE_E2E_SAMPLE!, database)
+      const url = `http://127.0.0.1:${ports.api}/api`
+      const start = () => startBackend(ports.api, { env: { ACCOUNTABLE_DB: database, ACCOUNTABLE_TODAY: TODAY } })
+      let backend = start()
+      try {
+        await waitForUrl(`${url}/meta`, backend)
+        await use({
+          database,
+          url,
+          restart: async () => {
+            await stop(backend)
+            backend = start()
+            await waitForUrl(`${url}/meta`, backend)
+          },
+        })
+      } finally {
+        await stop(backend)
+      }
+    },
+    { scope: 'worker' },
+  ],
+
+  app: async ({ backend }, use, info) => {
+    const { database, url, restart } = backend
+    await restoreSample(database)
     const send = async (method: string, route: string, body?: unknown) => {
       const response = await fetch(url + route, {
         method,
@@ -74,18 +107,20 @@ export const test = base.extend<{ app: App }, WorkerFixtures>({
       database,
       get: (route) => send('GET', route),
       send,
-      restart: async () => {
-        await stop(backend)
-        backend = await start()
-      },
+      restart,
       expectError: (message) => accepted.push(message),
     })
-    await stop(backend)
+    // The next test replaces the data, so keep a failed test's copy with its trace
+    if (info.status !== info.expectedStatus) copyFileSync(database, info.outputPath('app.db'))
   },
 
   // Every test fails on a console error, or a request to another host
-  page: async ({ page, app: _app, ports }, use, info) => {
+  page: async ({ page, app, ports }, use, info) => {
     const problems: string[] = []
+    const saving = new Set<Request>()
+    page.on('request', (request) => request.method() !== 'GET' && saving.add(request))
+    page.on('requestfinished', (request) => saving.delete(request))
+    page.on('requestfailed', (request) => saving.delete(request))
     page.on('console', (message) => message.type() === 'error' && problems.push(`${message.text()} ${message.location().url}`))
     page.on('pageerror', (error) => problems.push(error.message))
     page.on('request', (request) => {
@@ -93,8 +128,12 @@ export const test = base.extend<{ app: App }, WorkerFixtures>({
       if (protocol.startsWith('http') && host !== `127.0.0.1:${ports.web}`) problems.push(`Request to ${request.url()}`)
     })
     await use(page)
-    // Leave first, so nothing is still loading when the backend stops
+    // A save still running could change the next test's data. Let it finish, or stop the backend to end it.
+    const deadline = Date.now() + 2000
+    while (saving.size && Date.now() < deadline) await delay(20)
+    const unfinished = saving.size > 0
     await page.goto('about:blank')
+    if (unfinished) await app.restart()
     const accepted = allowed.get(info.testId) ?? []
     expect(problems.filter((problem) => !accepted.some((pattern) => pattern.test(problem)))).toEqual([])
   },

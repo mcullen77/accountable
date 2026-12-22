@@ -1,4 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query'
+import { Pencil, Trash2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
@@ -8,6 +9,7 @@ import { money, shortDate } from '../lib/format'
 import { isLate } from '../lib/rules'
 import { LateBadge, StageBadge } from './Badges'
 import { Button } from './Button'
+import buttonStyles from './Button.module.css'
 import { DeleteRecordDialog } from './DeleteRecordDialog'
 import { Page } from './Page'
 import { RecordLink } from './RecordLink'
@@ -58,8 +60,12 @@ export function RecordPage<T extends { id: number; name: string }>(props: Props<
               </dl>
               <div className={styles.buttons}>
                 {buttons?.(record)}
-                <Button onClick={() => setOpen('edit')}>Edit</Button>
-                <Button onClick={() => setOpen('delete')}>Delete</Button>
+                <Button title="Edit" aria-label="Edit" onClick={() => setOpen('edit')}>
+                  <Pencil size={18} aria-hidden />
+                </Button>
+                <Button className={buttonStyles.remove} title="Delete" aria-label="Delete" onClick={() => setOpen('delete')}>
+                  <Trash2 size={18} aria-hidden />
+                </Button>
               </div>
             </section>
             <div className={styles.main}>{children(record)}</div>

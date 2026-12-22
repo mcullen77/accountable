@@ -20,6 +20,28 @@ test('R4: contacts can be filtered by status', async ({ page, app }) => {
   await expect(page.getByText('1-25 of 80')).toBeVisible()
 })
 
+test('R4: deals can be filtered by stage, and a refresh keeps it', async ({ page, app }) => {
+  const deals: { stage: string }[] = await app.get('/deals')
+  await page.goto('/deals')
+  for (const [name, stage] of [
+    ['New', 'new'],
+    ['Negotiation', 'negotiation'],
+    ['Lost', 'lost'],
+  ]) {
+    const count = deals.filter((deal) => deal.stage === stage).length
+    await page.getByRole('button', { name: `${name} ${count}`, exact: true }).click()
+    await expect(page.getByText(`1-${count} of ${count}`)).toBeVisible()
+    expect(new Set(await page.locator('tbody tr td:nth-child(4)').allInnerTexts())).toEqual(new Set([name]))
+  }
+  await page.reload()
+  await expect(page.getByRole('group', { name: 'Stage' }).locator('[aria-pressed=true]')).toContainText('Lost')
+  await page.getByRole('button', { name: 'New deal in the table' }).click()
+  await expect(dialog(page).getByLabel('Stage')).toHaveValue('lost')
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: `All ${deals.length}` }).click()
+  await expect(page.getByText(`1-25 of ${deals.length}`)).toBeVisible()
+})
+
 test('R5: each record shows and opens what it is linked to', async ({ page }) => {
   await page.goto('/organizations/3')
   const deals = page.getByRole('region', { name: 'Deals' })

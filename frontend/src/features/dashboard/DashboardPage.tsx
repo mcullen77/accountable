@@ -76,7 +76,7 @@ function Figures({ figures }: { figures: Dashboard }) {
         </section>
         <section className="panel">
           <h2>Open pipeline by stage</h2>
-          <OpenPipeline stages={figures.stages} />
+          <OpenPipeline stages={figures.stages} total={figures.open} />
         </section>
       </div>
       <div className={`${styles.row} ${styles.halves}`}>

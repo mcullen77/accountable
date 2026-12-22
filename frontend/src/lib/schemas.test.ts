@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { ZodType } from 'zod'
-import { activitySchema, contactSchema, dealSchema, lostReasonSchema, organizationSchema } from './schemas'
+import { activitySchema, contactSchema, dealSchema, followUpSchema, lostReasonSchema, organizationSchema } from './schemas'
 
 const ORGANIZATION = { name: 'Acme', website: '', industry: '', notes: '' }
 const CONTACT = { name: 'Sam', email: '', phone: '', job_title: '', organization_id: null, status: 'lead' }
@@ -9,6 +9,7 @@ const DEAL = {
   close_date: '2027-01-21', lost_reason: '',
 } // prettier-ignore
 const ACTIVITY = { kind: 'call', description: 'Spoke', occurred_at: '2026-12-22T14:05', follow_up_date: '', done: false }
+const FOLLOW_UP = { about: 'deal', record_id: 1, kind: 'call', description: 'Ring back', follow_up_date: '2026-12-23' }
 
 function errors(schema: ZodType, values: object) {
   const result = schema.safeParse(values)
@@ -44,6 +45,9 @@ describe('R6: messages', () => {
     ['deal', dealSchema, DEAL, 'close_date', '', 'Choose a close date'],
     ['activity', activitySchema, ACTIVITY, 'description', ' ', 'Enter a description'],
     ['activity', activitySchema, ACTIVITY, 'occurred_at', '', 'Choose a date and time'],
+    ['follow-up', followUpSchema, FOLLOW_UP, 'record_id', null, 'Choose a deal or contact'],
+    ['follow-up', followUpSchema, FOLLOW_UP, 'description', ' ', 'Enter a description'],
+    ['follow-up', followUpSchema, FOLLOW_UP, 'follow_up_date', '', 'Choose a follow-up date'],
     ['lost reason', lostReasonSchema, {}, 'lost_reason', 'x'.repeat(501), 'Use 500 characters or fewer'],
   ])('%s: %#', (_form, schema, valid, field, value, message) => {
     expect(errors(schema, { ...valid, [field]: value })).toEqual({ [field]: message })

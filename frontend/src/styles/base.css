@@ -50,6 +50,9 @@ button {
 svg {
   flex: none;
 }
+.lucide {
+  stroke-width: 1.8;
+}
 :focus-visible {
   outline: 2px solid var(--cerulean-ink);
   outline-offset: 2px;
@@ -76,6 +79,11 @@ svg {
 .link:hover {
   color: var(--cerulean-ink);
   text-decoration: underline;
+}
+/* A link among other text, which needs to look like one before it's pointed at */
+.record-link {
+  color: var(--cerulean-ink);
+  font-weight: 500;
 }
 .panel {
   min-width: 0;

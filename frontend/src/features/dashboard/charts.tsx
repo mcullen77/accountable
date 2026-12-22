@@ -45,7 +45,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
         {total > 0 && ` The best month was ${monthAndYear(top.month)}, with ${money(top.revenue_cents)}.`}
       </figcaption>
       <div aria-hidden>
-        <AreaChart responsive className={styles.chart} data={months} accessibilityLayer={false} margin={{ top: 26, right: 20, bottom: 0, left: 0 }}>
+        <AreaChart responsive className={styles.chart} data={months} accessibilityLayer={false} margin={{ top: 22, right: 16, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
               <stop stopColor="#06d6a0" stopOpacity={0.28} />
@@ -60,9 +60,11 @@ export function RevenueChart({ months }: { months: Month[] }) {
             axisLine={false}
             tick={SMALL}
             interval={0}
-            padding={{ left: 12, right: 12 }}
+            height={26}
+            tickMargin={5}
+            scale="band"
           />
-          <YAxis tickFormatter={shortMoney} tickLine={false} axisLine={false} tick={NUMBERS} width={58} tickCount={4} />
+          <YAxis tickFormatter={shortMoney} tickLine={false} axisLine={false} tick={NUMBERS} width={48} tickCount={4} />
           <Tooltip content={<MonthTooltip />} cursor={{ stroke: '#9db1b7' }} />
           <Area
             dataKey="revenue_cents"
@@ -70,7 +72,10 @@ export function RevenueChart({ months }: { months: Month[] }) {
             stroke="#06d6a0"
             strokeWidth={2.5}
             fill="url(#revenue-fill)"
-            dot={{ r: 3.5, fill: '#06d6a0', stroke: '#fff', strokeWidth: 2, fillOpacity: 1 }}
+            fillOpacity={1}
+            dot={({ key, cx, cy, index }) => (
+              <circle key={key} cx={cx} cy={cy} r={index === months.length - 1 ? 5 : 3.5} fill="#06d6a0" stroke="#fff" strokeWidth={2} />
+            )}
             activeDot={{ r: 6, fill: '#06d6a0', stroke: '#fff', strokeWidth: 2 }}
           />
           {total > 0 && (
@@ -101,7 +106,7 @@ export function DealsWonChart({ months }: { months: Month[] }) {
         {total > 0 && ` The most in a month was ${top.count}, in ${monthAndYear(top.month)}.`}
       </figcaption>
       <div aria-hidden>
-        <BarChart responsive className={styles.chart} data={months} accessibilityLayer={false} margin={{ top: 26, right: 4, bottom: 0, left: 4 }}>
+        <BarChart responsive className={styles.chart} data={months} accessibilityLayer={false} margin={{ top: 20, right: 6, bottom: 0, left: 6 }}>
           <XAxis
             dataKey="month"
             tickFormatter={(month: string) => monthName(month)[0]}
@@ -109,10 +114,12 @@ export function DealsWonChart({ months }: { months: Month[] }) {
             axisLine={false}
             tick={SMALL}
             interval={0}
+            height={26}
+            tickMargin={5}
           />
           <YAxis hide domain={[0, 'dataMax']} />
           <Tooltip content={<MonthTooltip />} cursor={{ fill: 'rgb(7 59 76 / 6%)' }} />
-          <Bar dataKey="count" fill="#118ab2" radius={[4, 4, 0, 0]} maxBarSize={20}>
+          <Bar dataKey="count" fill="#118ab2" radius={[4, 4, 0, 0]} maxBarSize={18}>
             <LabelList dataKey="count" position="top" style={{ ...NUMBERS, fill: '#48707a' }} />
           </Bar>
         </BarChart>

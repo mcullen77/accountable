@@ -152,12 +152,15 @@ test('P13: the Move to menu, by mouse and by keyboard', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menuitem')).toHaveText(['New', 'Proposal', 'Negotiation', 'Won', 'Lost'])
   await page.keyboard.press('End')
+  // The menu moves its focus just after the key, so Enter straight away could choose the item before
+  await expect(page.getByRole('menuitem', { name: 'Lost' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(dialog(page)).toContainText('Mark Tool vending trial as lost?')
   await page.keyboard.press('Escape')
   await expect(button).toBeFocused()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Home')
+  await expect(page.getByRole('menuitem', { name: 'New' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await cardsIn(page, 'new'))[0]).toBe('Tool vending trial')
   await expect(button).toBeFocused()
@@ -204,6 +207,8 @@ test('P13: the keyboard can move a card into an empty column, and to Lost', asyn
   for (const deal of (await app.get('/pipeline')).columns[4].deals) await app.send('DELETE', `/deals/${deal.id}`)
   await page.reload()
   await expectOrder(page, 'won', [])
+  // Won is also empty before the board loads, so wait for the cards themselves
+  await expect(column(page, 'negotiation').getByRole('article')).not.toHaveCount(0)
   const [first] = (await cardsIn(page, 'negotiation')) as string[]
   const grip = page.getByRole('button', { name: `Pick up ${first}` })
   const status = announcement(page)

@@ -55,6 +55,13 @@
   color: var(--soft);
   white-space: nowrap;
 }
+/* The empty text after the slash keeps screen readers to aria-sort */
+.table [aria-sort='ascending'] button::after {
+  content: '\25b2' / '';
+}
+.table [aria-sort='descending'] button::after {
+  content: '\25bc' / '';
+}
 .table th button:focus-visible {
   outline-offset: -2px;
 }
@@ -87,6 +94,10 @@
   background: #fff;
   text-align: right;
 }
+.table td:last-child button {
+  /* Keeps the icons from making the rows taller */
+  margin-block: -4px;
+}
 .table td a:focus-visible {
   outline-offset: -2px;
 }
@@ -107,6 +118,10 @@
   margin-right: 8px;
 }
 @media (max-width: 1400px) {
+  /* A wide filter takes a line of its own, below the search box and the add button */
+  .tools > [aria-label='Stage'] {
+    order: 1;
+  }
   .table td {
     max-width: 216px;
     padding: 10px 5px;
@@ -114,9 +129,6 @@
   /* Lets a Late badge sit above its date */
   .table td.right {
     white-space: normal;
-  }
-  .table td:last-child button {
-    padding-inline: 5px;
   }
   .table th button {
     padding: 9px 5px;

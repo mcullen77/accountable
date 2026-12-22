@@ -1,16 +1,10 @@
 .field {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .label {
-  display: flex;
-  justify-content: space-between;
+  display: block;
   margin-bottom: 4px;
   font-weight: 600;
-}
-.required {
-  font-size: 12.5px;
-  font-weight: 400;
-  color: var(--soft);
 }
 .control {
   width: 100%;

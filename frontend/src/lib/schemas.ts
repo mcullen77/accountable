@@ -75,9 +75,12 @@ export const dealSchema = z.object({
   lost_reason: optional(500),
 })
 
+const kind = z.enum(['note', 'call', 'email'])
+const description = z.string().trim().min(1, 'Enter a description').max(5000, 'Use 5,000 characters or fewer')
+
 export const activitySchema = z.object({
-  kind: z.enum(['note', 'call', 'email']),
-  description: z.string().trim().min(1, 'Enter a description').max(5000, 'Use 5,000 characters or fewer'),
+  kind,
+  description,
   occurred_at: z
     .string()
     .min(1, 'Choose a date and time')
@@ -87,6 +90,19 @@ export const activitySchema = z.object({
     .refine((text) => !text || isDate(text), 'Enter a valid date')
     .transform((text) => text || null),
   done: z.boolean(),
+})
+
+/** A follow-up added from the dashboard: an activity that must have a follow-up date. */
+export const followUpSchema = z.object({
+  about: z.enum(['deal', 'contact']),
+  record_id: z
+    .number()
+    .nullable()
+    .refine((id) => id !== null, 'Choose a deal or contact')
+    .transform((id) => id as number),
+  kind,
+  description,
+  follow_up_date: z.string().min(1, 'Choose a follow-up date').refine((text) => !text || isDate(text), 'Enter a valid date'),
 })
 
 export const lostReasonSchema = z.object({ lost_reason: optional(500) })

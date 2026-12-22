@@ -24,10 +24,7 @@ def get_dashboard(conn: Connection, today: date) -> dict:
         "revenue_won_cents": sum(month["revenue_cents"] for month in months),
         "deals_won": sum(month["count"] for month in months),
         "open": totals(open_deals) | {"late_count": _late(open_deals, today)},
-        "stages": [
-            {"stage": stage, **totals([deal for deal in open_deals if deal["stage"] == stage])}
-            for stage in rules.OPEN_STAGES
-        ],
+        "stages": [_stage(stage, open_deals, today) for stage in rules.OPEN_STAGES],
         "funnel": _funnel(every),
         "overdue": [item for item in waiting if rules.is_overdue(item["follow_up_date"], item["done"], today)],
         "upcoming": [item for item in waiting if rules.is_upcoming(item["follow_up_date"], item["done"], today)],
@@ -57,6 +54,11 @@ def _funnel(every: list[dict]) -> list[dict]:
     return [
         step | {"percent": round(100 * step["value_cents"] / everything) if everything else 0} for step in steps
     ]
+
+
+def _stage(stage: str, open_deals: list[dict], today: date) -> dict:
+    found = [deal for deal in open_deals if deal["stage"] == stage]
+    return {"stage": stage, **totals(found), "late_count": _late(found, today)}
 
 
 def _late(found: list[dict], today: date) -> int:

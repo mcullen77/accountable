@@ -22,8 +22,9 @@ export function OrganizationPage() {
       kind="organizations"
       query={query}
       details={(organization) => [
-        ['Website', organization.website && <WebsiteLink url={organization.website} />],
         ['Industry', organization.industry],
+        ['Website', organization.website && <WebsiteLink url={organization.website} />],
+        ['Contacts', <span className="mono">{organization.contacts.length}</span>],
         ['Open deals', <span className="mono">{organization.open_deal_count}</span>],
         ['Open value', <span className="mono">{money(organization.open_value_cents)}</span>],
         ['Notes', organization.notes],

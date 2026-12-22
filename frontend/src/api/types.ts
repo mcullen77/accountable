@@ -121,7 +121,7 @@ export interface Dashboard {
   revenue_won_cents: number
   deals_won: number
   open: Totals & { late_count: number }
-  stages: (Totals & { stage: StageId })[]
+  stages: (Totals & { stage: StageId; late_count: number })[]
   funnel: FunnelStep[]
   overdue: Activity[]
   upcoming: Activity[]
@@ -170,7 +170,8 @@ export interface DealInput {
 export interface ActivityInput {
   kind: LoggedKind
   description: string
-  occurred_at: string
+  /** Now, if left out */
+  occurred_at?: string
   follow_up_date: string | null
   done: boolean
 }

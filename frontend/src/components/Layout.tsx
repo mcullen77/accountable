@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { Building2, CircleDollarSign, LayoutDashboard, type LucideIcon, SquareKanban, Users } from 'lucide-react'
+import { LayoutDashboard, type LucideIcon } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { metaQuery, useRefreshAtMidnight } from '../api/queries'
 import { CountPill } from './Badges'
+import { ContactsIcon, DealsIcon, OrganizationsIcon, PipelineIcon } from './icons'
 import styles from './Layout.module.css'
 import { ErrorState, Loading } from './States'
 
@@ -22,10 +23,10 @@ export function Layout() {
   const counts = data?.counts
   const sections: Section[] = [
     { to: '/', name: 'Dashboard', icon: LayoutDashboard, count: counts?.overdue_follow_ups ?? 0, of: 'overdue follow-ups', alert: true },
-    { to: '/pipeline', name: 'Pipeline', icon: SquareKanban, count: counts?.late_deals ?? 0, of: 'late deals', alert: true },
-    { to: '/deals', name: 'Deals', icon: CircleDollarSign, count: counts?.deals ?? 0, of: 'deals' },
-    { to: '/organizations', name: 'Organizations', icon: Building2, count: counts?.organizations ?? 0, of: 'organizations' },
-    { to: '/contacts', name: 'Contacts', icon: Users, count: counts?.contacts ?? 0, of: 'contacts' },
+    { to: '/pipeline', name: 'Pipeline', icon: PipelineIcon, count: counts?.late_deals ?? 0, of: 'late deals', alert: true },
+    { to: '/deals', name: 'Deals', icon: DealsIcon, count: counts?.deals ?? 0, of: 'deals' },
+    { to: '/organizations', name: 'Organizations', icon: OrganizationsIcon, count: counts?.organizations ?? 0, of: 'organizations' },
+    { to: '/contacts', name: 'Contacts', icon: ContactsIcon, count: counts?.contacts ?? 0, of: 'contacts' },
   ]
   return (
     <div className={styles.layout}>
@@ -37,7 +38,7 @@ export function Layout() {
         <nav aria-label="Main">
           {sections.map(({ to, name, icon: Icon, count, of, alert }) => (
             <NavLink key={to} to={to} end={to === '/'} className={styles.item}>
-              <Icon size={18} strokeWidth={1.8} aria-hidden />
+              <Icon size={18} aria-hidden />
               {name}
               {counts && (count > 0 || !alert) && (
                 <span className={styles.count} title={`${count} ${of}`}>

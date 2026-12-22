@@ -209,7 +209,7 @@ Raise any you disagree with before the build starts.
 - **More backend layers,** such as repository classes, a base service or a folder per feature with its own routes, models and tables. With four kinds of record they add files without removing work. `models.py` and `tables.py` stay as single files until one is hard to work in; splitting them later is a simple move.
 - **Storing totals or lateness in the database.** They could go out of date, and working them out is quick at this size.
 - **Database migrations.** There's only one version of the tables. Add them with the first change to a released database.
-- **A test-only reset route in the API.** Each test starts its own backend on a fresh copy of the data.
+- **A test-only reset route in the API.** The tests restore the sample database from outside the app, before each test.
 - **Running browser tests against Vite's development server.** They use the built app, which is faster and steadier. One test covers `npm run dev`.
 
 ## Proof
@@ -251,7 +251,7 @@ Raise any you disagree with before the build starts.
 
 ### End-to-end tests (Playwright, installed Chrome)
 
-`ACCOUNTABLE_TODAY` is fixed. Each worker has its own ports, and each test its own copy of the sample database, so tests can run side by side in any order. There are at most four workers, and never more than half the processor's cores. Every test fails on a console error or a request to another host. A missing Chrome gives a clear message.
+`ACCOUNTABLE_TODAY` is fixed. Each worker has its own ports, backend and database, and the sample data is restored before each test, so tests can run side by side in any order. There are at most four workers, and never more than half the processor's cores. Every test fails on a console error or a request to another host. A missing Chrome gives a clear message.
 
 | File | What it proves |
 |---|---|

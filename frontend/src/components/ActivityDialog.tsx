@@ -5,12 +5,10 @@ import type { z } from 'zod'
 import { type ActivityOwner, useSaveActivity, useToday } from '../api/queries'
 import type { Activity, LoggedKind } from '../api/types'
 import { activitySchema } from '../lib/schemas'
-import styles from './ActivityDialog.module.css'
-import { ACTIVITY_ICONS, KIND_NAMES } from './activityKinds'
+import { LOGGED_KINDS } from './activityKinds'
+import { ChoiceField } from './ChoiceField'
 import { CheckField, Pair, TextArea, TextField } from './Field'
 import { FormDialog } from './FormDialog'
-
-const KINDS: LoggedKind[] = ['note', 'call', 'email']
 
 /** Logs a new activity on a contact or deal, or edits one. */
 export function ActivityDialog({ target, onClose }: { target: Activity | ActivityOwner; onClose: () => void }) {
@@ -41,21 +39,7 @@ export function ActivityDialog({ target, onClose }: { target: Activity | Activit
       }}
       onClose={onClose}
     >
-      <fieldset className={styles.kinds}>
-        <legend>Type</legend>
-        <div className={styles.options}>
-          {KINDS.map((kind) => {
-            const Icon = ACTIVITY_ICONS[kind]
-            return (
-              <label key={kind}>
-                <input type="radio" value={kind} {...form.register('kind')} />
-                <Icon size={15} aria-hidden />
-                {KIND_NAMES[kind]}
-              </label>
-            )
-          })}
-        </div>
-      </fieldset>
+      <ChoiceField label="Type" options={LOGGED_KINDS} field={form.register('kind')} />
       <TextArea label="Description" required error={errors.description?.message} {...form.register('description')} />
       <Pair>
         <TextField

@@ -2,17 +2,17 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { listQuery } from '../../api/queries'
 import type { Contact, ContactStatus } from '../../api/types'
-import { CountPill, StatusBadge } from '../../components/Badges'
+import { StatusBadge } from '../../components/Badges'
 import { Button } from '../../components/Button'
 import { DataTable, type TableColumn } from '../../components/DataTable'
 import { DeleteRecordDialog } from '../../components/DeleteRecordDialog'
+import { FilterBar } from '../../components/FilterBar'
 import { Page } from '../../components/Page'
 import { OrganizationLink, RecordLink } from '../../components/RecordLink'
 import { RowActions } from '../../components/RowActions'
 import { Loaded } from '../../components/States'
 import { STATUS_NAMES } from '../../lib/rules'
 import { ContactForm } from './ContactForm'
-import styles from './ContactsPage.module.css'
 
 const COLUMNS: TableColumn<Contact>[] = [
   { id: 'name', name: 'Name', value: (row) => row.name, text: (row) => row.name, cell: (row) => <RecordLink kind="contacts" id={row.id} name={row.name} /> },
@@ -48,14 +48,16 @@ export function ContactsPage() {
             columns={COLUMNS}
             sortBy={{ id: 'name', desc: false }}
             filter={
-              <div className={styles.filter} role="group" aria-label="Status">
-                {FILTERS.map(([value, name]) => (
-                  <button key={name} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>
-                    {name}
-                    <CountPill count={everyone.filter((row) => !value || row.status === value).length} />
-                  </button>
-                ))}
-              </div>
+              <FilterBar
+                label="Status"
+                options={FILTERS.map(([value, name]) => ({
+                  value,
+                  name,
+                  count: everyone.filter((row) => !value || row.status === value).length,
+                }))}
+                value={status}
+                onChange={setStatus}
+              />
             }
             actions={(row) => <RowActions name={row.name} onEdit={() => setEditing(row)} onDelete={() => setDeleting(row)} />}
             addButton={

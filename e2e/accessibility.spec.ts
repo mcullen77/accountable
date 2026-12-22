@@ -54,6 +54,10 @@ const DIALOGS: Record<string, { path: string; open: (page: Page) => Promise<void
     path: '/deals/29',
     open: (page) => page.getByRole('button', { name: 'Log activity' }).click(),
   },
+  'the follow-up form': {
+    path: '/',
+    open: (page) => page.getByRole('button', { name: 'Add follow-up' }).click(),
+  },
   'a delete confirmation': {
     path: '/organizations/3',
     open: async (page) => {

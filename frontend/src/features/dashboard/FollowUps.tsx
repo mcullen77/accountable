@@ -4,16 +4,21 @@ import { messageOf } from '../../api/client'
 import { useSetDone, useToday } from '../../api/queries'
 import type { Activity } from '../../api/types'
 import { CountPill } from '../../components/Badges'
+import { Button } from '../../components/Button'
+import { ContactsIcon, DealsIcon } from '../../components/icons'
 import { OwnerLink } from '../../components/RecordLink'
 import { Empty } from '../../components/States'
 import { daysBetween, plural, shortDate } from '../../lib/format'
 import styles from './Dashboard.module.css'
+import { FollowUpForm } from './FollowUpForm'
 
 export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming: Activity[] }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const today = useToday()
   const setDone = useSetDone()
   const [leaving, setLeaving] = useState<number[]>([])
+
+  const [adding, setAdding] = useState(false)
 
   const markDone = async (activity: Activity) => {
     setLeaving((ids) => [...ids, activity.id])
@@ -43,6 +48,7 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
         <ul className={styles.followUps} aria-label={`${name} follow-ups`}>
           {items.map((item) => {
             const date = item.follow_up_date!
+            const Icon = item.deal_id !== null ? DealsIcon : ContactsIcon
             const going = leaving.includes(item.id)
             return (
               <li key={item.id} className={`${styles.followUp} ${late ? styles.overdue : ''} ${going ? styles.leaving : ''}`}>
@@ -59,6 +65,7 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
                   {shortDate(date)}
                 </time>
                 <span className={styles.owner}>
+                  <Icon size={14} aria-hidden />
                   <OwnerLink activity={item} />
                 </span>
                 <span className={styles.when}>{when(date)}</span>
@@ -70,14 +77,18 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
     )
   return (
     <section className="panel" aria-labelledby="follow-ups-heading">
-      <h2 id="follow-ups-heading" ref={heading} tabIndex={-1}>
-        Follow-ups
-      </h2>
+      <div className={styles.heading}>
+        <h2 id="follow-ups-heading" ref={heading} tabIndex={-1}>
+          Follow-ups
+        </h2>
+        <Button onClick={() => setAdding(true)}>Add follow-up</Button>
+      </div>
       {group('Overdue', overdue, true)}
       {group('Upcoming', upcoming, false)}
       {!overdue.length && !upcoming.length && (
-        <Empty>No follow-ups. Add a follow-up date when you log an activity.</Empty>
+        <Empty>No follow-ups.</Empty>
       )}
+      {adding && <FollowUpForm onClose={() => setAdding(false)} />}
     </section>
   )
 }

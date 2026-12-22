@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Command } from 'cmdk'
-import { Search } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useDeferredValue, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { messageOf } from '../api/client'
@@ -9,6 +9,7 @@ import type { RecordKind } from '../api/types'
 import { shortMoney } from '../lib/format'
 import { STAGE_NAMES, STATUS_NAMES } from '../lib/rules'
 import styles from './HeaderSearch.module.css'
+import { SearchIcon } from './icons'
 
 /** Finds organizations, contacts and deals by name from any page. "/" or Ctrl+K moves to it. */
 export function HeaderSearch() {
@@ -75,7 +76,7 @@ export function HeaderSearch() {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
     >
-      <Search className={styles.icon} size={18} aria-hidden />
+      <SearchIcon className={styles.icon} size={18} aria-hidden />
       <Command.Input
         ref={input}
         className={styles.input}
@@ -88,6 +89,21 @@ export function HeaderSearch() {
           setOpen(true)
         }}
       />
+      {text && (
+        <button
+          type="button"
+          className={styles.clear}
+          aria-label="Clear the search box"
+          // Enter here must clear the box, not open the highlighted result
+          onKeyDown={(event) => event.key === 'Enter' && event.stopPropagation()}
+          onClick={() => {
+            setText('')
+            input.current?.focus()
+          }}
+        >
+          <X size={16} aria-hidden />
+        </button>
+      )}
       <Command.List className={styles.results} hidden={!showing} label="Search results">
         {error && <p className={styles.none}>{messageOf(error)}</p>}
         {nothing && <Command.Empty className={styles.none}>No matches for '{wanted}'</Command.Empty>}

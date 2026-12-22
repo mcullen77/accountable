@@ -38,8 +38,8 @@ def test_B2_open_pipeline_and_expected_revenue(conn, make):
     assert figures["open"] == {"count": 3, "value_cents": 60000, "expected_cents": 30000, "late_count": 1}
     stages = {step.pop("stage"): step for step in figures["stages"]}
     assert list(stages) == ["new", "qualified", "proposal", "negotiation"]
-    assert stages["negotiation"] == {"count": 2, "value_cents": 50000, "expected_cents": 29000}
-    assert stages["proposal"] == {"count": 0, "value_cents": 0, "expected_cents": 0}
+    assert stages["negotiation"] == {"count": 2, "value_cents": 50000, "expected_cents": 29000, "late_count": 1}
+    assert stages["proposal"] == {"count": 0, "value_cents": 0, "expected_cents": 0, "late_count": 0}
 
 
 def test_B3_the_funnel_counts_the_furthest_stage(conn, make):

@@ -326,7 +326,7 @@ class OpenTotals(Totals):
     late_count: int
 
 
-class StageTotals(Totals):
+class StageTotals(OpenTotals):
     stage: StageId
 
 

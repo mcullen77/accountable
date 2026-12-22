@@ -1,9 +1,9 @@
-.kinds {
-  margin: 14px 0 0;
+.choice {
+  margin: 12px 0 0;
   padding: 0;
   border: 0;
 }
-.kinds legend {
+.choice legend {
   margin-bottom: 4px;
   padding: 0;
   font-weight: 600;

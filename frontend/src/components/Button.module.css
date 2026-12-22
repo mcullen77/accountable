@@ -30,6 +30,24 @@
   color: var(--cerulean-ink);
   font-size: 12px;
 }
+.icon {
+  padding: 6px;
+  background: none;
+  color: var(--soft);
+}
+.icon + .icon {
+  margin-left: 4px;
+}
+.icon:hover:not(:disabled) {
+  background: var(--tint);
+  color: var(--ink);
+  filter: none;
+}
+.button.remove:hover:not(:disabled) {
+  background: var(--alert-tint);
+  color: var(--alert-ink);
+  filter: none;
+}
 .quiet:hover:not(:disabled) {
   background: var(--tint);
 }

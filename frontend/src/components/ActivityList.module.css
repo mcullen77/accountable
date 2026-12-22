@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr) auto;
   gap: 0 12px;
-  padding: 10px 0;
+  padding: 9px 0;
 }
 .icon {
   display: grid;
@@ -14,6 +14,13 @@
 }
 .icon[data-stage] {
   background: color-mix(in srgb, var(--stage) 33%, #fff);
+}
+/* The tint starts from the brand colour, not the darker shade used behind white text */
+.icon[data-stage='qualified'] {
+  --stage: var(--cerulean);
+}
+.icon[data-stage='lost'] {
+  --stage: var(--raspberry);
 }
 .text {
   overflow-wrap: anywhere;

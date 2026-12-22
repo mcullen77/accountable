@@ -27,6 +27,8 @@ export function DealPage() {
       kind="deals"
       query={query}
       details={(deal) => [
+        ['Organization', <OrganizationLink record={deal} />],
+        ['Main contact', <RecordLink kind="contacts" id={deal.main_contact_id} name={deal.main_contact_name} />],
         ['Stage', <StageBadge stage={deal.stage} />],
         ...(deal.stage === 'lost' ? [['Reason it was lost', deal.lost_reason ?? 'No reason given'] as [string, string]] : []),
         ['Value', <span className="mono">{money(deal.value_cents)}</span>],
@@ -38,8 +40,6 @@ export function DealPage() {
             <span className="mono">{shortDate(deal.close_date)}</span> {isLate(deal, today) && <LateBadge />}
           </>,
         ],
-        ['Organization', <OrganizationLink record={deal} />],
-        ['Main contact', <RecordLink kind="contacts" id={deal.main_contact_id} name={deal.main_contact_name} />],
       ]}
       buttons={(deal) => <StageSelector deal={deal} />}
       form={(deal, onClose) => <DealForm deal={deal} onClose={onClose} />}

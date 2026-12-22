@@ -10,10 +10,10 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, Search } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { Button } from './Button'
 import styles from './DataTable.module.css'
+import { SearchIcon } from './icons'
 import { Empty } from './States'
 
 export interface TableColumn<Row> {
@@ -109,7 +109,7 @@ export function DataTable<Row extends { id: number }>(props: Props<Row>) {
     <section className="panel" aria-label={`All ${noun}`}>
       <div className={styles.tools}>
         <div className={styles.search}>
-          <Search size={18} aria-hidden />
+          <SearchIcon size={18} aria-hidden />
           <input
             ref={search}
             aria-label={`Search ${noun}`}
@@ -146,7 +146,6 @@ export function DataTable<Row extends { id: number }>(props: Props<Row>) {
                 <tr>
                   {table.getFlatHeaders().map(({ column }, index) => {
                     const sorted = column.getIsSorted()
-                    const Arrow = sorted === 'desc' ? ArrowDown : ArrowUp
                     return (
                       <th
                         key={column.id}
@@ -155,7 +154,6 @@ export function DataTable<Row extends { id: number }>(props: Props<Row>) {
                       >
                         <button type="button" onClick={() => column.toggleSorting(sorted === 'asc')}>
                           {columns[index].name}
-                          {sorted && <Arrow size={13} aria-hidden />}
                         </button>
                       </th>
                     )

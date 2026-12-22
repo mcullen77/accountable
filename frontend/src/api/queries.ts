@@ -121,6 +121,14 @@ export function useSaveActivity(target: { id: number } | ActivityOwner) {
   })
 }
 
+export function useAddFollowUp() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: ActivityInput & ActivityOwner) => api<Activity>('/activities', { method: 'POST', body }),
+    onSuccess: () => void refreshAfterChange(client),
+  })
+}
+
 export function useDeleteActivity() {
   const client = useQueryClient()
   return useMutation({

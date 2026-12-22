@@ -29,7 +29,7 @@ export function Field({
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>
         {label}
-        {required && <span className={styles.required}>Required</span>}
+        {required && ' (required)'}
       </label>
       {children({
         id,

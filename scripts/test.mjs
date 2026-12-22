@@ -1,4 +1,5 @@
 // npm test: runs every suite and fails if any fails.
+// A leftover test.only also fails, because it would skip the other tests.
 // pytest, Vitest and the frontend build run at the same time, then Playwright tests the build.
 import path from 'node:path'
 import { hasUv, installMissing, ROOT, start } from './processes.mjs'
@@ -36,7 +37,7 @@ installMissing()
 const node = process.execPath
 const results = await Promise.all([
   run('Backend (pytest)', [['uv', ['run', '--frozen', '--no-sync', 'pytest']]]),
-  run('Frontend (Vitest)', [[node, [modules('vitest', 'vitest.mjs'), 'run'], frontend]]),
+  run('Frontend (Vitest)', [[node, [modules('vitest', 'vitest.mjs'), 'run', '--allowOnly=false'], frontend]]),
   run('Frontend build', [
     [node, [modules('typescript', 'bin', 'tsc'), '--noEmit'], frontend],
     [node, [modules('vite', 'bin', 'vite.js'), 'build'], frontend],
@@ -45,7 +46,7 @@ const results = await Promise.all([
 
 console.log('\n--- End to end (Playwright) ---')
 if (results[2].passed) {
-  const child = start(node, [modules('@playwright', 'test', 'cli.js'), 'test'])
+  const child = start(node, [modules('@playwright', 'test', 'cli.js'), 'test', '--forbid-only'])
   const { code } = await child.finished
   results.push({ name: 'End to end (Playwright)', passed: code === 0 })
 } else {

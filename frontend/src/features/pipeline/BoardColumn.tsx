@@ -4,7 +4,6 @@ import { Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { PipelineColumn } from '../../api/types'
 import { CountPill } from '../../components/Badges'
-import { Button } from '../../components/Button'
 import { shortMoney } from '../../lib/format'
 import { isOpen, STAGE_NAMES } from '../../lib/rules'
 import styles from './Pipeline.module.css'
@@ -36,10 +35,10 @@ export function BoardColumn({ column, cards, over, onAdd, children }: Props) {
         <p>
           <span className="mono">{shortMoney(expected_cents)}</span> expected
         </p>
-        <Button className={styles.add} aria-label={`Add deal to ${name}`} onClick={onAdd}>
-          <Plus size={16} aria-hidden />
+        <button type="button" className={styles.add} aria-label={`Add deal to ${name}`} onClick={onAdd}>
+          <Plus size={15} aria-hidden />
           Add deal
-        </Button>
+        </button>
       </div>
       <div className={styles.cards}>
         <SortableContext items={cards} strategy={verticalListSortingStrategy}>

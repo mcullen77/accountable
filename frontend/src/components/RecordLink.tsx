@@ -7,12 +7,13 @@ interface Props {
   name: string | null
   /** Shown when there is no record */
   none?: string
+  className?: string
 }
 
-export function RecordLink({ kind, id, name, none = 'None' }: Props) {
+export function RecordLink({ kind, id, name, none = 'None', className = '' }: Props) {
   if (id === null) return <span className="soft">{none}</span>
   return (
-    <Link className="link" to={`/${kind}/${id}`}>
+    <Link className={`link ${className}`} to={`/${kind}/${id}`}>
       {name}
     </Link>
   )
@@ -25,7 +26,7 @@ export const OrganizationLink = ({ record }: { record: { organization_id: number
 /** The contact or deal an activity belongs to. */
 export const OwnerLink = ({ activity }: { activity: Activity }) =>
   activity.deal_id !== null ? (
-    <RecordLink kind="deals" id={activity.deal_id} name={activity.deal_name} />
+    <RecordLink kind="deals" id={activity.deal_id} name={activity.deal_name} className="record-link" />
   ) : (
-    <RecordLink kind="contacts" id={activity.contact_id} name={activity.contact_name} />
+    <RecordLink kind="contacts" id={activity.contact_id} name={activity.contact_name} className="record-link" />
   )
