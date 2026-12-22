@@ -23,6 +23,7 @@ These are the gaps, conflicts and risks found while writing the spec. The produc
 15. **Resetting while the app runs.** *Decision:* `npm run seed` copies the database file to a backup, then empties and refills the same file inside a transaction rather than deleting it, so a running backend sees the new data on the next request.
 16. **Panels with no outline on a pale page.** White panels on `#F0F4F5` with no border are low-contrast. *Decision:* a very soft shadow gives them their edge; no borders, as the brand asks.
 17. **`assets/accountable.jpg`** is an illustration, not a logo. *Decision:* the app uses a simple wordmark (Instrument Sans, Midnight, with a Sea Green mark) until there is a real logo.
+18. **Preferred design.** The product owner chose `mockups/Mockup 1.html` on 22 Dec 2026. *Decision:* build the look and layout from it. Where it differs from the Screens and Visual design sections below, the mockup wins: count pills on the sidebar tabs, contact filters, follow-up groups and pipeline columns (red for overdue or late, Midnight for plain totals, white on the stage headers); solid stage colours on the pipeline headers, with neutral columns and white cards; "Add deal" in each column's header instead of at its foot; solid stage badges; a continuous funnel with no gaps; and overdue follow-ups as soft red rows with the days overdue under the date. Late deals keep the "Late" tag. The mockup is simplified, so behaviour and anything it leaves out still follow this spec, and fonts are bundled, not loaded from Google.
 
 ## Scope
 
