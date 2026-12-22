@@ -94,7 +94,7 @@ def client():
     """The API on a freshly created sample database."""
     from backend.main import app
 
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url="http://127.0.0.1") as test_client:
         yield test_client
 
 

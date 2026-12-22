@@ -166,6 +166,34 @@ test('P13: the Move to menu, by mouse and by keyboard', async ({ page }) => {
   await expect(button).toBeFocused()
 })
 
+test('P13: pressing an item in the Move to menu never drags the card', async ({ page }) => {
+  const before = await cardsIn(page, 'qualified')
+  const button = card(page, 'Warehouse racking').getByRole('button', { name: /^Move/ })
+  const item = page.getByRole('menuitem', { name: 'Negotiation' })
+  const press = async () => {
+    await button.click()
+    const box = (await item.boundingBox())!
+    const [x, y] = [box.x + 15, box.y + box.height / 2]
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    return { x, y }
+  }
+  // Sliding off the menu before letting go chooses nothing
+  const { x, y } = await press()
+  await page.mouse.move(x + 260, y, { steps: 12 })
+  await expect(announcement(page)).toHaveText('')
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  await expect(item).toHaveCount(0)
+  await expectOrder(page, 'qualified', before as string[])
+
+  // A slightly shaky click still chooses the item
+  const start = await press()
+  await page.mouse.move(start.x + 14, start.y, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(async () => (await cardsIn(page, 'negotiation'))[0]).toBe('Warehouse racking')
+})
+
 test('P13: picking up a card with the keyboard', async ({ page }) => {
   const start = (await cardsIn(page, 'new')) as string[]
   const [a, b, c, ...rest] = start

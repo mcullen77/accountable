@@ -87,6 +87,15 @@ describe('P3: suggested close dates', () => {
     expect(field(/Close date/)).toHaveValue('2026-12-22')
     expect(screen.getByLabelText(/Reason/)).toBeVisible()
   })
+  test('a typed date is kept between open stages, even if the deal was due today', async () => {
+    await open({ ...DEAL, close_date: META.today })
+    await userEvent.clear(field(/Close date/))
+    await userEvent.type(field(/Close date/), '2027-02-15')
+    await stage('Negotiation')
+    expect(field(/Close date/)).toHaveValue('2027-02-15')
+    await stage('Won')
+    expect(field(/Close date/)).toHaveValue('2026-12-22')
+  })
 })
 
 describe('R9, R10: the main contact', () => {

@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend import config, db
 from backend.errors import Conflict, FieldError, NotFound
@@ -17,7 +18,10 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Accountable", lifespan=lifespan)
+# No /docs or /redoc, because those pages load their scripts from the internet
+app = FastAPI(title="Accountable", lifespan=lifespan, docs_url=None, redoc_url=None)
+# There is no sign-in, so refuse other host names: a website could point its own at this computer to read the data
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 for routes in (organizations, contacts, deals, activities, views):
     app.include_router(routes.router)
 

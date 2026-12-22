@@ -11,6 +11,16 @@ def errors(response):
     return response.json()["errors"]
 
 
+@pytest.mark.parametrize("host,status", [("127.0.0.1:8000", 200), ("localhost:5173", 200), ("evil.example", 400)])
+def test_only_this_computers_host_names_are_answered(client, host, status):
+    assert client.get("/api/contacts", headers={"Host": host}).status_code == status
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc"])
+def test_S6_no_pages_that_load_scripts_from_the_internet(client, path):
+    assert client.get(path).status_code == 404
+
+
 def test_S2_meta(client):
     meta = client.get("/api/meta").json()
     assert meta["today"] == "2026-12-22"
@@ -69,6 +79,12 @@ def test_P1_move(client):
     assert lost.json()["lost_reason"] == "Price"
     entry = client.get(f"/api/deals/{deal['id']}/timeline").json()[0]
     assert (entry["kind"], entry["from_stage"], entry["to_stage"]) == ("stage_change", "proposal", "lost")
+
+
+def test_R6_a_time_the_computer_cannot_convert_is_not_a_server_error(client):
+    # Windows can't convert times before 1970 to local time. Mac and Linux can
+    response = client.post("/api/activities", json=ACTIVITY | {"occurred_at": "1960-01-01T10:00:00+00:00"})
+    assert response.status_code == 201 or errors(response) == {"occurred_at": "Enter a valid date and time"}
 
 
 def test_A1_A3_activities(client):

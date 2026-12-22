@@ -27,7 +27,10 @@ export function SortableCard(props: Props) {
       style={{ transform: CSS.Translate.toString(transform), transition }}
       data-card={deal.id}
       aria-label={deal.name}
-      onPointerDown={listeners?.onPointerDown as React.PointerEventHandler}
+      onPointerDown={(event) => {
+        // React also sends presses in the card's menu here, though the menu is drawn outside the card
+        if (event.currentTarget.contains(event.target as Node)) listeners?.onPointerDown(event)
+      }}
     >
       <CardBody {...props} gripRef={setActivatorNodeRef} onGripKeyDown={listeners?.onKeyDown as React.KeyboardEventHandler} />
     </article>

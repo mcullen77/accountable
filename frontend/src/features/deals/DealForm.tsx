@@ -29,9 +29,11 @@ export function DealForm({ deal, organizationId, stage: startStage = 'new', onCl
   const { data: organizations = [] } = useQuery(listQuery('organizations'))
   const { data: contacts = [] } = useQuery(listQuery('contacts'))
 
+  /** Whether choosing this stage would close the deal, or move it between Won and Lost. */
+  const closesNow = (stage: StageId) => !isOpen(stage) && stage !== deal?.stage
   /** The deal's own date while its stage is unchanged, today for Won and Lost, or 30 days ahead for a new deal. */
   const suggestedClose = (stage: StageId) => {
-    if (!isOpen(stage) && stage !== deal?.stage) return today
+    if (closesNow(stage)) return today
     return deal?.close_date ?? addDays(today, 30)
   }
   const suggestedProbability = (stage: StageId) =>
@@ -59,8 +61,8 @@ export function DealForm({ deal, organizationId, stage: startStage = 'new', onCl
   const onStageChange = (next: StageId) => {
     form.setValue('probability', String(suggestedProbability(next)), { shouldValidate: true })
     const close = suggestedClose(next)
-    // A date typed for an open deal is kept. Won and Lost always start from today.
-    if (close === today || form.getValues('close_date') === suggested.current) {
+    // A typed date is kept, unless the deal is being moved to Won or Lost, which start from today.
+    if (closesNow(next) || form.getValues('close_date') === suggested.current) {
       form.setValue('close_date', close, { shouldValidate: true })
     }
     suggested.current = close

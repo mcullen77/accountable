@@ -96,7 +96,7 @@ def _parsed(parse: Callable[[str], Any], kind: type, message: str) -> BeforeVali
             return value
         try:
             return parse(value)
-        except (TypeError, ValueError, OverflowError):
+        except (TypeError, ValueError, OverflowError, OSError):
             raise problem(message) from None
 
     return BeforeValidator(check)

@@ -9,7 +9,7 @@ from backend.tests.conftest import refuse_real_database
 def start():
     """Start the app as a new process would, with no connections left over."""
     db._engine_for.cache_clear()
-    return TestClient(app)
+    return TestClient(app, base_url="http://127.0.0.1")
 
 
 def test_S2_created_and_seeded_when_missing(isolated):
