@@ -1,0 +1,19 @@
+.filter {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--tint);
+}
+.filter button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font-weight: 600;
+}
+.filter [aria-pressed='true'] {
+  background: #fff;
+}

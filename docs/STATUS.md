@@ -1,6 +1,25 @@
-The project has not yet started.
+The MVP in `docs/plan.md` is built. It is waiting for the product owner's sign-off, including on how it looks.
+
+## Running it
+
+You need [Node](https://nodejs.org) 24 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/). Then, from this folder:
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Installs what's missing, starts the app at http://localhost:5173, and stops it on Ctrl+C. The first start takes a minute or two and needs the internet; later ones don't. |
+| `npm run seed` | Puts the sample data back. It asks first and saves a backup in `data/backups/`. Add `-- --yes` to skip the question. |
+| `npm test` | Runs every test, in about two and a half minutes. This also needs Google Chrome. |
+
+Your data is in `data/accountable.db`. The tests never use it.
+
+## Not tested
+
+- Mac and Linux. The scripts are written for them, but have only been run on Windows.
 
 ## Done
+
+- **MVP built**, all eight phases: backend and business rules, sample data and reset, the five sections, record pages, the pipeline board, and the dashboard. Tests cover every requirement in the plan except those it marks as checked by eye or by hand.
+- **Checked by the coding agent on Windows, 22 Dec 2026, outside `npm test`:** first install and start from a clean copy; starting with the network blocked; 1,000 records of each kind; layout at 1024, 1280, 1440 and 1920 pixels; the main steps in Edge; comparison with the mockup. Choices made along the way are in `docs/spec.md`, 19 to 24.
 
 - `docs/intent.md` clarified after an interview: deletion rules, required links, stage probabilities, Won/Lost automation, timelines, dashboard periods, header search, date format and data volume. A second pass added reset safety, setup prerequisites, offline assets, browser support, accessibility, form validation, reopening deals, org-mismatch handling, sign-off and the test bar. A third pass settled stage-change entries, the funnel's meaning, the Won/Lost columns and orphan deals on the pipeline.
 - `docs/spec.md` written: design and requirements for the MVP (data model, business rules, API, screens, brand-based visual design, sample data, tests), with open concerns listed at the top for the product owner.

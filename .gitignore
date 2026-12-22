@@ -77,3 +77,6 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# The app data: the database and its backups
+data/

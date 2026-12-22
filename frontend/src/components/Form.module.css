@@ -1,0 +1,142 @@
+.field {
+  margin-top: 14px;
+}
+.label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.required {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--soft);
+}
+.control {
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--page);
+}
+textarea.control {
+  display: block;
+  resize: vertical;
+}
+.control[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--raspberry-ink);
+}
+.affixed {
+  position: relative;
+}
+.affixed span {
+  position: absolute;
+  top: 9px;
+  color: var(--soft);
+}
+.prefix {
+  left: 11px;
+}
+.suffix {
+  right: 11px;
+}
+.withPrefix {
+  padding-left: 24px;
+}
+.withSuffix {
+  padding-right: 28px;
+}
+.error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--raspberry-ink);
+}
+.hint {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.warning {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #fff3d9;
+  font-size: 13px;
+}
+.warning svg {
+  margin-top: 3px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
+.combobox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+.combobox:disabled {
+  cursor: default;
+  color: var(--soft);
+}
+.combobox span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popover {
+  z-index: 50;
+  width: var(--radix-popover-trigger-width);
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-raised);
+}
+.filter {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--page);
+}
+.options {
+  max-height: 230px;
+  margin-top: 6px;
+  overflow: auto;
+}
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.option[data-selected='true'] {
+  background: var(--tint);
+}
+.none {
+  padding: 10px;
+  color: var(--soft);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--green-ink);
+}

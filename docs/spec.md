@@ -25,6 +25,17 @@ These are the gaps, conflicts and risks found while writing the spec. The produc
 17. **`assets/accountable.jpg`** is an illustration, not a logo. *Decision:* the app uses a simple wordmark (Instrument Sans, Midnight, with a Sea Green mark) until there is a real logo.
 18. **Preferred design.** The product owner chose `mockups/Mockup 1.html` on 22 Dec 2026. *Decision:* build the look and layout from it. Where it differs from the Screens and Visual design sections below, the mockup wins: count pills on the sidebar tabs, contact filters, follow-up groups and pipeline columns (red for overdue or late, Midnight for plain totals, white on the stage headers); solid stage colours on the pipeline headers, with neutral columns and white cards; "Add deal" in each column's header instead of at its foot; solid stage badges; a continuous funnel with no gaps; and overdue follow-ups as soft red rows with the days overdue under the date. Late deals keep the "Late" tag. The mockup is simplified, so behaviour and anything it leaves out still follow this spec, and fonts are bundled, not loaded from Google.
 
+### Choices made during the build
+
+The 13 choices under "Choices the spec leaves open" in `docs/plan.md` were built as written there. These came up later, and win over the sections below where they differ:
+
+19. **Picking up a card by keyboard** uses a small handle button on the card, because a card that is itself a button can't also hold a link and a menu. By mouse, a card can be dragged from anywhere on it.
+20. **The board makes its own screen reader announcements**, with deal and stage names. dnd-kit's own ones read out ids.
+21. **The stage selector on the deal page** is the same "Move to" menu as on the cards.
+22. **`httpx2` replaces `httpx`** in the backend tests, because Starlette's test client now deprecates `httpx`.
+23. **Vite runs with `--bypass-lock`.** Vite 8 otherwise allows one server per project, and the tests need several. `npm run dev` checks its ports itself.
+24. **Narrow windows.** All six pipeline columns fit from 1280px; below that the board scrolls sideways. Tables that are too wide also scroll, with Edit and Delete always in view, and long emails are cut short in the table. Below 1150px the funnel and the open pipeline sit one above the other.
+
 ## Scope
 
 In: everything in `intent.md` under "Proposed outcome", for one person on their own computer, light mode, laptop and desktop screens, Chrome and Edge.
@@ -64,7 +75,7 @@ Popular, well-supported choices, per the tech stack's "don't hand-roll" rule:
 | Fonts | @fontsource packages |
 | Toasts | sonner |
 | Backend | FastAPI, Uvicorn, SQLAlchemy, Pydantic |
-| Tests | Vitest + Testing Library, pytest + httpx, Playwright Test |
+| Tests | Vitest + Testing Library, pytest + httpx2, Playwright Test, @axe-core/playwright |
 
 Everything is installed by npm or uv and bundled; nothing is fetched from a CDN.
 
@@ -76,7 +87,7 @@ All are npm scripts in the root `package.json`, working the same on Mac, Linux a
 |---|---|
 | `npm run dev` | Installs anything missing (`npm install`, `uv sync`), creates and seeds the database if it doesn't exist, starts backend and frontend, prints `http://localhost:5173`. |
 | `npm run seed` | Asks "This replaces all data with the sample data. A backup is saved first. Continue? (y/N)". On yes, copies `data/accountable.db` to `data/backups/accountable-YYYYMMDD-HHMMSS.db`, then reloads the sample data. `npm run seed -- --yes` skips the question. |
-| `npm test` | Runs pytest, Vitest and Playwright in turn; fails if any test fails. Playwright starts its own backend and frontend on other ports with a test database. |
+| `npm test` | Runs pytest, Vitest and the frontend build at the same time, then Playwright against the build; fails if any of them fails. Playwright starts its own backend and frontend on other ports with a test database. |
 
 `docs/STATUS.md` explains how to install Node and uv and run these.
 

@@ -1,0 +1,60 @@
+:root {
+  /* Brand */
+  --green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --ink: #073b4c;
+
+  /* Darker brand shades, for small text and behind white text */
+  --cerulean-ink: #0b6e8f;
+  --raspberry-ink: #c9264f;
+  --alert-ink: #a81b40;
+  --green-ink: #037a61;
+
+  /* Surfaces and secondary text */
+  --page: #f0f4f5;
+  --panel: #fff;
+  --stripe: #f6f9f9;
+  --tint: #e9eff1;
+  --column: #e3eaec;
+  --soft: #48707a;
+  --selected: #d3f7ec;
+  --alert-tint: #fde4ea;
+  --alert-row: #fde9ed;
+
+  --radius: 12px;
+  --shadow: 0 1px 2px rgb(7 59 76 / 5%), 0 4px 16px rgb(7 59 76 / 5%);
+  --shadow-raised: 0 12px 40px rgb(7 59 76 / 22%);
+
+  --sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+/* Stage colours: --stage for fills, --on-stage for the text on them */
+[data-stage='new'] {
+  --stage: #9db1b7;
+  --on-stage: var(--ink);
+}
+[data-stage='qualified'] {
+  --stage: var(--cerulean-ink);
+  --on-stage: #fff;
+}
+[data-stage='proposal'] {
+  --stage: var(--marigold);
+  --on-stage: var(--ink);
+}
+[data-stage='negotiation'] {
+  --stage: var(--coral);
+  --on-stage: var(--ink);
+}
+[data-stage='won'] {
+  --stage: var(--green);
+  --on-stage: var(--ink);
+}
+[data-stage='lost'] {
+  --stage: var(--raspberry-ink);
+  --on-stage: #fff;
+}

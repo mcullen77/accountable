@@ -1,0 +1,35 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--tint);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.button:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.primary {
+  background: var(--green);
+}
+.danger {
+  background: var(--raspberry-ink);
+  color: #fff;
+}
+.quiet {
+  padding: 4px 9px;
+  background: none;
+  color: var(--cerulean-ink);
+  font-size: 12px;
+}
+.quiet:hover:not(:disabled) {
+  background: var(--tint);
+}

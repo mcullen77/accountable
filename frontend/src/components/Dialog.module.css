@@ -1,0 +1,46 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: rgb(7 59 76 / 45%);
+}
+.dialog {
+  width: 480px;
+  max-width: 100%;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 24px 80px rgb(7 59 76 / 35%);
+}
+.dialog:focus {
+  outline: none;
+}
+.dialog h2 {
+  overflow-wrap: anywhere;
+}
+.description {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+}
+.problem {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--alert-tint);
+  color: var(--alert-ink);
+}
+.problem svg {
+  margin-top: 3px;
+}

@@ -1,0 +1,97 @@
+import { dialog, expect, openSection, save, test, timeline } from './fixtures'
+
+test('A1, A4, A5: log, edit and delete an activity on a deal', async ({ page }) => {
+  await page.goto('/deals/29')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fleet telematics phase 2')
+  await page.getByRole('button', { name: 'Log activity' }).click()
+  await dialog(page).getByText('Email', { exact: true }).click()
+  await dialog(page).getByLabel('Description').fill('Sent the final contract')
+  await dialog(page).getByLabel('Date and time').fill('2026-12-22T09:15')
+  await save(page, 'Save activity')
+  const newest = timeline(page).first()
+  await expect(newest).toContainText('Sent the final contract')
+  await expect(newest).toContainText('22 Dec 2026, 09:15')
+  await expect(newest).toHaveAttribute('data-kind', 'email')
+  const times = await timeline(page).locator('time').evaluateAll((all) => all.map((time) => time.getAttribute('datetime')))
+  expect(times).toEqual([...times].sort().reverse())
+
+  await newest.getByRole('button', { name: /Edit or delete/ }).click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  await expect(dialog(page).getByLabel('Description')).toHaveValue('Sent the final contract')
+  await dialog(page).getByLabel('Description').fill('Sent the signed contract')
+  await save(page, 'Save activity')
+
+  // It also shows on the main contact and the organization, labelled with the deal
+  for (const path of ['/contacts/3', '/organizations/3']) {
+    await page.goto(path)
+    await expect(timeline(page).first()).toContainText('Sent the signed contract')
+    await expect(timeline(page).first().getByRole('link', { name: 'Fleet telematics phase 2' })).toBeVisible()
+  }
+  const count = await timeline(page).count()
+  await timeline(page).first().getByRole('button', { name: /Edit or delete/ }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(dialog(page)).toContainText('"Sent the signed contract" will be deleted.')
+  await save(page, 'Delete activity')
+  await expect(timeline(page)).toHaveCount(count - 1)
+  await expect(page.getByText('Sent the signed contract')).toHaveCount(0)
+})
+
+test('A2, A3: a stage change adds an entry with nothing to edit', async ({ page }) => {
+  await page.goto('/deals/29')
+  await page.getByRole('button', { name: 'Move to' }).click()
+  await page.getByRole('menuitem', { name: 'Won' }).click()
+  const entry = timeline(page).first()
+  await expect(entry).toContainText('Moved from Negotiation to Won')
+  await expect(entry).toContainText('22 Dec 2026')
+  await expect(page.locator('[data-kind=stage_change]').getByRole('button')).toHaveCount(0)
+  await expect(page.locator('[data-kind=stage_change]').getByRole('checkbox')).toHaveCount(0)
+  await page.goto('/contacts/3')
+  await expect(timeline(page).first()).toContainText('Moved from Negotiation to Won')
+  await openSection(page, 'Dashboard')
+  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first()).toContainText('Moved from Negotiation to Won')
+})
+
+test('A8: follow-ups are upcoming or overdue until marked done, from the dashboard', async ({ page }) => {
+  await page.goto('/contacts/1')
+  for (const [text, date] of [['Chase the invoice', '2026-12-21'], ['Plan the visit', '2026-12-22']]) {
+    await page.getByRole('button', { name: 'Log activity' }).click()
+    await dialog(page).getByLabel('Description').fill(text)
+    await dialog(page).getByLabel('Follow-up date').fill(date)
+    await save(page, 'Save activity')
+  }
+  await expect(timeline(page).filter({ hasText: 'Chase the invoice' })).toContainText('Overdue')
+  await expect(timeline(page).filter({ hasText: 'Plan the visit' })).toContainText('Upcoming')
+
+  await openSection(page, 'Dashboard')
+  const overdue = page.getByRole('list', { name: 'Overdue follow-ups' })
+  const upcoming = page.getByRole('list', { name: 'Upcoming follow-ups' })
+  await expect(overdue.getByRole('listitem')).toHaveCount(9)
+  await expect(overdue.getByRole('listitem').filter({ hasText: 'Chase the invoice' })).toContainText('1 day overdue')
+  await expect(upcoming.getByRole('listitem').filter({ hasText: 'Plan the visit' })).toContainText('Today')
+  await expect(page.getByRole('navigation').getByTitle('9 overdue follow-ups')).toBeVisible()
+
+  await page.getByRole('checkbox', { name: 'Mark done: Chase the invoice' }).click()
+  await expect(overdue.getByRole('listitem')).toHaveCount(8)
+  await expect(page.getByRole('navigation').getByTitle('8 overdue follow-ups')).toBeVisible()
+  await page.reload()
+  await expect(overdue.getByRole('listitem')).toHaveCount(8)
+  await page.goto('/contacts/1')
+  await expect(page.getByRole('checkbox', { name: 'Done: Chase the invoice' })).toBeChecked()
+})
+
+test('A8: done from a timeline, and undone', async ({ page }) => {
+  await page.goto('/deals/29')
+  const done = page.getByRole('checkbox', { name: 'Done: Agree the contract wording with Elena' })
+  await done.click()
+  await expect(done).toBeChecked()
+  await expect(done).toBeEnabled()
+  await openSection(page, 'Dashboard')
+  await expect(page.getByRole('list', { name: 'Upcoming follow-ups' }).getByRole('listitem')).toHaveCount(9)
+  await page.goto('/deals/29')
+  await expect(done).toBeChecked()
+  await done.click()
+  await expect(done).not.toBeChecked()
+  await expect(done).toBeEnabled()
+  await openSection(page, 'Dashboard')
+  await expect(page.getByRole('checkbox', { name: 'Mark done: Agree the contract wording with Elena' })).toBeVisible()
+})

@@ -1,0 +1,57 @@
+.item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding: 10px 0;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.icon[data-stage] {
+  background: color-mix(in srgb, var(--stage) 33%, #fff);
+}
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.detail {
+  font-size: 12.5px;
+  color: var(--soft);
+}
+.stages {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.stages i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--stage);
+}
+.followUp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.followUp label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.followUp input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--green-ink);
+}

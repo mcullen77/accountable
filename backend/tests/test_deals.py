@@ -1,0 +1,89 @@
+from datetime import date
+
+import pytest
+
+from backend import rules
+from backend.errors import FieldError
+from backend.services import contacts, deals, organizations, timeline
+from backend.tests.conftest import NOW, TODAY
+
+
+@pytest.mark.parametrize("stage", rules.STAGE_IDS)
+def test_P10_create_in_each_stage(conn, make, stage):
+    below = make.deal("Below", stage=stage)
+    deal = deals.get_deal(conn, make.deal(stage=stage))
+    assert (deal["stage"], deal["probability"]) == (stage, rules.usual_probability(stage))
+    assert deal["furthest_stage"] == ("new" if stage == "lost" else stage)
+    assert (deal["position"], deals.get_deal(conn, below)["position"]) == (0, 1)
+    assert timeline.of_deal(conn, deal["id"]) == []
+
+
+def test_P2_a_typed_probability_is_kept(conn, make):
+    assert deals.get_deal(conn, make.deal(probability=55))["probability"] == 55
+    assert deals.get_deal(conn, make.deal(probability=0))["probability"] == 0
+
+
+def test_P2_editing_without_changing_stage_keeps_the_probability(conn, make):
+    data = make.deal_data(probability=55)
+    deal = deals.create_deal(conn, data, NOW)
+    edited = deals.update_deal(conn, deal["id"], data | {"name": "New name", "probability": None}, NOW)
+    assert (edited["name"], edited["probability"]) == ("New name", 55)
+
+
+def test_P2_P3_typed_values_win_in_the_same_save(conn, make):
+    data = make.deal_data()
+    deal = deals.create_deal(conn, data, NOW)["id"]
+    typed = data | {"stage": "won", "probability": 90, "close_date": date(2026, 12, 1)}
+    edited = deals.update_deal(conn, deal, typed, NOW)
+    assert (edited["probability"], edited["close_date"]) == (90, date(2026, 12, 1))
+
+
+def test_P2_P3_values_left_out_give_the_defaults(conn, make):
+    data = make.deal_data(probability=55)
+    deal = deals.create_deal(conn, data, NOW)["id"]
+    blank = {"probability": None, "close_date": None}
+    edited = deals.update_deal(conn, deal, data | blank | {"stage": "lost", "lost_reason": "Price"}, NOW)
+    assert (edited["probability"], edited["close_date"], edited["lost_reason"]) == (0, TODAY, "Price")
+
+
+def test_P1_the_edit_form_goes_through_move_deal(conn, make):
+    organization = make.organization()
+    contact = make.contact(organization_id=organization)
+    other = make.deal("Other", organization, stage="won")
+    data = make.deal_data(organization_id=organization, main_contact_id=contact)
+    deal = deals.create_deal(conn, data, NOW)["id"]
+    edited = deals.update_deal(conn, deal, data | {"stage": "won"}, NOW)
+    assert contacts.get_contact(conn, contact)["status"] == "customer"
+    assert [entry["to_stage"] for entry in timeline.of_deal(conn, deal)] == ["won"]
+    assert (edited["position"], deals.get_deal(conn, other)["position"]) == (0, 1)
+
+
+def test_P6_creating_in_won_makes_the_contact_a_customer(conn, make):
+    organization = make.organization()
+    contact = make.contact(organization_id=organization)
+    make.deal(organization_id=organization, main_contact_id=contact, stage="won")
+    assert contacts.get_contact(conn, contact)["status"] == "customer"
+
+
+def test_P3_a_close_date_is_needed_for_open_deals(conn, make):
+    with pytest.raises(FieldError):
+        make.deal(close_date=None)
+    assert deals.get_deal(conn, make.deal(stage="won", close_date=None))["close_date"] == TODAY
+    data = make.deal_data()
+    deal = deals.create_deal(conn, data, NOW)["id"]
+    with pytest.raises(FieldError):
+        deals.update_deal(conn, deal, data | {"close_date": None}, NOW)
+
+
+def test_R7_the_organization_must_exist(make):
+    with pytest.raises(FieldError) as error:
+        make.deal(organization_id=999)
+    assert error.value.field == "organization_id"
+
+
+def test_R8_a_deal_with_no_organization_can_still_be_moved(conn, make):
+    organization = make.organization()
+    deal = make.deal(organization_id=organization)
+    organizations.delete_organization(conn, organization)
+    moved = deals.move_deal(conn, deal, "won", NOW)
+    assert (moved["organization_id"], moved["organization_name"], moved["stage"]) == (None, None, "won")

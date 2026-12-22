@@ -1,0 +1,66 @@
+"""The database connection. Only this file and reset.py know the database is SQLite."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from sqlalchemy import Connection, Engine, create_engine, event
+
+from backend import config, seed, tables
+
+
+def make_engine(path: Path) -> Engine:
+    # isolation_level None stops the driver opening transactions itself; _begin opens them instead.
+    engine = create_engine(f"sqlite:///{path}", connect_args={"isolation_level": None, "timeout": 15})
+    event.listen(engine, "connect", _on_connect)
+    event.listen(engine, "begin", _begin)
+    return engine
+
+
+def _on_connect(connection, _record) -> None:
+    connection.execute("PRAGMA foreign_keys = ON")
+
+
+def _begin(conn: Connection) -> None:
+    # A transaction that will write takes its turn at the start. Two that read first and then
+    # both try to write would otherwise fail with "database is locked".
+    writes = conn.get_execution_options().get("writes", False)
+    conn.exec_driver_sql("BEGIN IMMEDIATE" if writes else "BEGIN")
+
+
+def writing(engine: Engine) -> Engine:
+    """The same engine, for transactions that change data."""
+    return engine.execution_options(writes=True)
+
+
+@lru_cache
+def _engine_for(path: Path) -> Engine:
+    return make_engine(path)
+
+
+def reader() -> Engine:
+    return _engine_for(config.database_path())
+
+
+def writer() -> Engine:
+    return writing(reader())
+
+
+def create_if_missing(path: Path) -> bool:
+    """Build the sample database in a temporary file, then rename it into place.
+
+    An interrupted start can't leave half a database. One the user has emptied is left alone.
+    """
+    if path.exists():
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    unfinished = path.with_name(f"{path.name}.new")
+    unfinished.unlink(missing_ok=True)
+    engine = make_engine(unfinished)
+    try:
+        with writing(engine).begin() as conn:
+            tables.metadata.create_all(conn)
+            seed.fill(conn, config.today())
+    finally:
+        engine.dispose()
+    unfinished.rename(path)
+    return True

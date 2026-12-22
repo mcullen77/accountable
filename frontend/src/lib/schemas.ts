@@ -1,0 +1,92 @@
+// What each form accepts. The backend checks the same rules with the same messages: see backend/models.py.
+import { z } from 'zod'
+import { STAGE_IDS } from './rules'
+
+const optional = (maximum: number) =>
+  z
+    .string()
+    .trim()
+    .max(maximum, `Use ${maximum.toLocaleString('en-US')} characters or fewer`)
+    .transform((text) => text || null)
+
+const name = z.string().trim().min(1, 'Enter a name').max(200, 'Use 200 characters or fewer')
+
+const EMAIL = z.email()
+const WEBSITE = /^https?:\/\/([\p{L}\p{N}]([\p{L}\p{N}_-]*[\p{L}\p{N}])?\.)+\p{L}[\p{L}\p{N}_-]*[\p{L}\p{N}](:\d{1,5})?([/?#]\S*)?$/iu
+const OTHER_SCHEME = /^(?!https?:\/\/)([a-z][a-z0-9+-]*:(?!\d)|[a-z][a-z0-9+.-]*:\/\/)/i
+
+function isWebsite(text: string) {
+  return !OTHER_SCHEME.test(text) && WEBSITE.test(/^https?:\/\//i.test(text) ? text : `https://${text}`)
+}
+
+const isDate = (text: string) => z.iso.date().safeParse(text).success
+
+const MAX_DOLLARS = 1_000_000_000
+
+const dollars = z
+  .string()
+  .transform((text) => text.replace(/[$,\s]/g, ''))
+  .superRefine((text, context) => {
+    const problem = (message: string) => context.addIssue({ code: 'custom', message })
+    if (!text) problem('Enter a value')
+    else if (!/^\d+(\.\d+)?$/.test(text)) problem('Enter a value of 0 or more')
+    else if (!/^\d+(\.0+)?$/.test(text)) problem('Enter a whole number of dollars')
+    else if (Number(text) > MAX_DOLLARS) problem('Enter a value of $1 billion or less')
+  })
+  .transform((text) => Number(text) * 100)
+
+const probability = z
+  .string()
+  .trim()
+  .refine((text) => /^\d{1,3}$/.test(text) && Number(text) <= 100, 'Enter a probability from 0 to 100')
+  .transform(Number)
+
+export const organizationSchema = z.object({
+  name,
+  website: optional(500).refine((text) => text === null || isWebsite(text), 'Enter a valid website, like example.com'),
+  industry: optional(100),
+  notes: optional(5000),
+})
+
+export const contactSchema = z.object({
+  name,
+  email: optional(254).refine(
+    (text) => text === null || EMAIL.safeParse(text).success,
+    'Enter a valid email, like sam@example.com',
+  ),
+  phone: optional(50),
+  job_title: optional(200),
+  organization_id: z.number().nullable(),
+  status: z.enum(['lead', 'qualified', 'customer']),
+})
+
+export const dealSchema = z.object({
+  name,
+  organization_id: z
+    .number()
+    .nullable()
+    .refine((id) => id !== null, 'Choose an organization')
+    .transform((id) => id as number),
+  main_contact_id: z.number().nullable(),
+  stage: z.enum(STAGE_IDS as ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
+  value_cents: dollars,
+  probability,
+  close_date: z.string().min(1, 'Choose a close date').refine((text) => !text || isDate(text), 'Enter a valid date'),
+  lost_reason: optional(500),
+})
+
+export const activitySchema = z.object({
+  kind: z.enum(['note', 'call', 'email']),
+  description: z.string().trim().min(1, 'Enter a description').max(5000, 'Use 5,000 characters or fewer'),
+  occurred_at: z
+    .string()
+    .min(1, 'Choose a date and time')
+    .refine((text) => !text || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text), 'Enter a valid date and time'),
+  follow_up_date: z
+    .string()
+    .refine((text) => !text || isDate(text), 'Enter a valid date')
+    .transform((text) => text || null),
+  done: z.boolean(),
+})
+
+export const lostReasonSchema = z.object({ lost_reason: optional(500) })

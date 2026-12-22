@@ -1,0 +1,103 @@
+"""Every test uses a temporary database and a fixed day."""
+
+import os
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend import config, db, tables
+from backend.services import activities, contacts, deals, organizations
+
+TODAY = date(2026, 12, 22)
+NOW = datetime(2026, 12, 22, 14, 5)
+
+
+def refuse_real_database(path: Path) -> None:
+    if Path(path).resolve() == config.DEFAULT_DATABASE.resolve():
+        raise RuntimeError("The tests must not use data/accountable.db, which holds the user's data.")
+
+
+@pytest.fixture(autouse=True)
+def isolated(tmp_path, monkeypatch):
+    path = tmp_path / "test.db"
+    refuse_real_database(path)
+    monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
+    monkeypatch.setenv("ACCOUNTABLE_TODAY", TODAY.isoformat())
+    refuse_real_database(config.database_path())
+    yield path
+    db.reader().dispose()
+    db._engine_for.cache_clear()
+
+
+@pytest.fixture
+def conn():
+    """An empty database in memory, in one open transaction."""
+    engine = db.make_engine(Path(":memory:"))
+    with db.writing(engine).begin() as connection:
+        tables.metadata.create_all(connection)
+        yield connection
+    engine.dispose()
+
+
+class Make:
+    """Creates records with sensible defaults, through the services."""
+
+    def __init__(self, conn):
+        self.conn = conn
+
+    def organization(self, name="Northwind", **values):
+        data = {"name": name, "website": None, "industry": None, "notes": None} | values
+        return organizations.create_organization(self.conn, data, NOW)["id"]
+
+    def contact(self, name="Sam Patel", organization_id=None, status="lead", **values):
+        data = {"name": name, "email": None, "phone": None, "job_title": None} | values
+        data |= {"organization_id": organization_id, "status": status}
+        return contacts.create_contact(self.conn, data, NOW)["id"]
+
+    def deal_data(self, name="Renewal", organization_id=None, **values):
+        return {
+            "name": name,
+            "organization_id": organization_id or self.organization(),
+            "main_contact_id": None,
+            "stage": "new",
+            "value_cents": 1_000_000,
+            "probability": None,
+            "close_date": date(2027, 1, 21),
+            "lost_reason": None,
+        } | values
+
+    def deal(self, name="Renewal", organization_id=None, **values):
+        return deals.create_deal(self.conn, self.deal_data(name, organization_id, **values), NOW)["id"]
+
+    def activity(self, contact_id=None, deal_id=None, description="Spoke", **values):
+        data = {
+            "kind": "call",
+            "contact_id": contact_id,
+            "deal_id": deal_id,
+            "description": description,
+            "occurred_at": NOW,
+            "follow_up_date": None,
+            "done": False,
+        } | values
+        return activities.create_activity(self.conn, data, NOW)["id"]
+
+
+@pytest.fixture
+def make(conn):
+    return Make(conn)
+
+
+@pytest.fixture
+def client():
+    """The API on a freshly created sample database."""
+    from backend.main import app
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+# So a test run never inherits these from the shell
+os.environ.pop("ACCOUNTABLE_DB", None)
+os.environ.pop("ACCOUNTABLE_TODAY", None)
