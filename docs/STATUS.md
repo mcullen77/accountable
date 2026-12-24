@@ -37,7 +37,7 @@ Your data is in `data/accountable.db`. The tests never use it.
 - **API documentation page:** Swagger UI at `/api/docs`, served from this computer so it works offline. It replaces FastAPI's own pages, which are still off.
 - **`npm run check` added:** Prettier, ESLint, ruff, tsc, ty, gitleaks and `npm test`, with unit test coverage of at least 80% and a complexity of at most 15. What it found is fixed with no rule turned off, and the frontend's screens now have unit tests as well as end-to-end tests. See Testing in `docs/spec.md`.
 - **Hooks added:** a lefthook pre-commit hook, and two for Claude Code: one runs `npm run check:quick` when it finishes a turn, the other blocks edits to `.env`. See Testing in `docs/spec.md`.
-- **Dark mode specified, not built yet:** `docs/spec.md` describes the product as it will be once the `dark-mode` branch is merged. Until then it is ahead of the code. The plan is next.
+- **Dark mode specified, not built yet:** `docs/spec.md` describes the product as it will be once the `dark-mode` branch is merged. Until then it is ahead of the code. The plan is in `docs/changes/dark-mode/plan.md`.
 
 Before the build, when the intent and plan were still in `docs/`:
 
