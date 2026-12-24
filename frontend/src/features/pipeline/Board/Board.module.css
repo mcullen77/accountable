@@ -1,0 +1,8 @@
+.board {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(156px, 1fr));
+  align-items: start;
+  gap: 12px;
+  padding-bottom: 8px;
+  overflow-x: auto;
+}

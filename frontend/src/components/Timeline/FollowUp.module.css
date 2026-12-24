@@ -1,0 +1,19 @@
+.followUp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.followUp label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.followUp input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--green-ink);
+}

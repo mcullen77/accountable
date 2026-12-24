@@ -1,10 +1,13 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { toast } from 'sonner'
-import { moveOnBoard, STAGE_NAMES } from '../lib/rules'
+
+import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
+
+import { notify } from '@/lib/notify'
+import { moveOnBoard, STAGE_NAMES, usualProbability } from '@/lib/rules'
 import { api, messageOf } from './client'
-import { pipelineQuery, refreshAfterChange, useMeta } from './queries'
-import type { Deal, DealDetail, Pipeline, StageId } from './types'
+import { refreshAfterChange } from './mutations'
+import { pipelineQuery, useMeta } from './queries'
+import type { Deal, DealDetail, Pipeline, Stage, StageId } from './types'
 
 export interface Move {
   deal: Pick<Deal, 'id' | 'name' | 'stage'>
@@ -33,28 +36,31 @@ export function useMoveDeal() {
         body: { stage, before_deal_id: beforeId, lost_reason: lostReason ?? null },
       }),
     onSuccess: (_moved, { deal, stage }) => {
-      if (stage !== deal.stage) toast.success(`${deal.name} moved to ${STAGE_NAMES[stage]}`)
+      if (stage !== deal.stage) notify.success(`${deal.name} moved to ${STAGE_NAMES[stage]}`)
     },
     onError: (error, { deal, boardBefore }) => {
       // With other moves waiting, the refresh after the last one puts everything right instead
       if (boardBefore && client.isMutating(MOVE) === 1) client.setQueryData(BOARD, boardBefore)
-      toast.error(`${deal.name} was not moved. ${messageOf(error)}`)
+      notify.error(`${deal.name} was not moved. ${messageOf(error)}`)
     },
     onSettled: () => {
       if (client.isMutating(MOVE) === 1) void refreshAfterChange(client)
     },
   })
   return useCallback(
-    (move: Move) => {
-      // Not reverting, because that would happen later and undo the change made here
-      void client.cancelQueries({ queryKey: BOARD }, { revert: false })
-      const boardBefore = client.getQueryData<Pipeline>(BOARD)
-      if (boardBefore) {
-        const change = { id: move.deal.id, stage: move.stage, beforeId: move.beforeId }
-        client.setQueryData(BOARD, moveOnBoard(boardBefore, change, stages))
-      }
-      mutate({ ...move, boardBefore })
-    },
+    (move: Move) => mutate({ ...move, boardBefore: showMove(client, { move, stages }) }),
     [client, mutate, stages],
   )
+}
+
+/** Show a move on the board before it is saved. Returns the board as it was, to undo it. */
+function showMove(client: QueryClient, { move, stages }: { move: Move; stages: Stage[] }) {
+  // Not reverting, because that would happen later and undo the change made here
+  void client.cancelQueries({ queryKey: BOARD }, { revert: false })
+  const boardBefore = client.getQueryData<Pipeline>(BOARD)
+  if (!boardBefore) return undefined
+  const { deal, stage, beforeId } = move
+  const change = { id: deal.id, stage, beforeId, usualProbability: usualProbability(stages, stage) }
+  client.setQueryData(BOARD, moveOnBoard(boardBefore, change))
+  return boardBefore
 }

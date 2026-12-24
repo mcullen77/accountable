@@ -20,8 +20,8 @@ from backend import rules
 metadata = MetaData()
 
 
-def _one_of(column: str, values: tuple[str, ...], name: str) -> CheckConstraint:
-    return CheckConstraint(f"{column} IN ({', '.join(repr(value) for value in values)})", name=name)
+def _one_of(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(value) for value in values)})"
 
 
 def _timestamps() -> list[Column]:
@@ -54,7 +54,7 @@ contacts = Table(
     _organization_id(),
     Column("status", Text, nullable=False),
     *_timestamps(),
-    _one_of("status", rules.CONTACT_STATUSES, "contact_status"),
+    CheckConstraint(_one_of("status", rules.CONTACT_STATUSES), name="contact_status"),
 )
 
 deals = Table(
@@ -71,8 +71,8 @@ deals = Table(
     Column("position", Integer, nullable=False),
     Column("furthest_stage", Text, nullable=False),
     *_timestamps(),
-    _one_of("stage", rules.STAGE_IDS, "deal_stage"),
-    _one_of("furthest_stage", rules.FUNNEL_STAGES, "deal_furthest_stage"),
+    CheckConstraint(_one_of("stage", rules.STAGE_IDS), name="deal_stage"),
+    CheckConstraint(_one_of("furthest_stage", rules.FUNNEL_STAGES), name="deal_furthest_stage"),
     CheckConstraint("value_cents >= 0", name="deal_value"),
     CheckConstraint("probability BETWEEN 0 AND 100", name="deal_probability"),
     Index("deals_by_position", "stage", "position"),
@@ -93,7 +93,7 @@ activities = Table(
     Column("to_stage", Text),
     Column("lost_reason", Text),
     *_timestamps(),
-    _one_of("kind", (*rules.LOGGED_KINDS, "stage_change"), "activity_kind"),
+    CheckConstraint(_one_of("kind", (*rules.LOGGED_KINDS, "stage_change")), name="activity_kind"),
     CheckConstraint("(contact_id IS NULL) != (deal_id IS NULL)", name="activity_has_one_record"),
     CheckConstraint(
         "(kind = 'stage_change' AND deal_id IS NOT NULL AND from_stage IS NOT NULL AND to_stage IS NOT NULL"

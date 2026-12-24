@@ -1,14 +1,8 @@
 import type { Page } from '@playwright/test'
+
+import type { Activity, Deal, Pipeline } from '../frontend/src/api/types'
 import { cardsIn, column } from './board'
 import { type App, dialog, expect, openSection, save, test } from './fixtures'
-
-interface Deal {
-  id: number
-  stage: string
-  value_cents: number
-  probability: number
-  close_date: string
-}
 
 const STAGES = ['new', 'qualified', 'proposal', 'negotiation', 'won']
 const MONTHS = Array.from({ length: 12 }, (_, index) => `2026-${String(index + 1).padStart(2, '0')}`)
@@ -28,14 +22,14 @@ const dealsAndLate = (deals: Deal[]) => {
 
 /** The furthest a deal got, worked out from its history alone. */
 async function reached(app: App, deal: Deal) {
-  const history: { from_stage: string | null; to_stage: string | null }[] = await app.get(`/deals/${deal.id}/timeline`)
+  const history = await app.get<Activity[]>(`/deals/${deal.id}/timeline`)
   const visited = [deal.stage, ...history.flatMap(({ from_stage, to_stage }) => [from_stage, to_stage])]
   return Math.max(0, ...visited.map((stage) => STAGES.indexOf(stage ?? '')))
 }
 
 /** Check every figure on the dashboard against one worked out here from the records. */
 async function checkFigures(page: Page, app: App) {
-  const deals: Deal[] = await app.get('/deals')
+  const deals = await app.get<Deal[]>('/deals')
   const open = deals.filter(({ stage }) => !['won', 'lost'].includes(stage))
   const won = deals.filter(({ stage, close_date }) => stage === 'won' && MONTHS.includes(close_date.slice(0, 7)))
   const tile = (name: string) => page.locator(`[data-tile="${name}"]`)
@@ -48,7 +42,9 @@ async function checkFigures(page: Page, app: App) {
 
   const byMonth = MONTHS.map((month) => won.filter(({ close_date }) => close_date.startsWith(month)))
   await expect(page.locator('[data-chart=revenue] td')).toHaveText(byMonth.map((found) => full(value(found))))
-  await expect(page.locator('[data-chart=count] td')).toHaveText(byMonth.map((found) => new RegExp(`^${found.length} deals?$`)))
+  await expect(page.locator('[data-chart=count] td')).toHaveText(
+    byMonth.map((found) => new RegExp(`^${found.length} deals?$`)),
+  )
 
   const furthest = await Promise.all(deals.map((deal) => reached(app, deal)))
   const steps = STAGES.map((_, index) => deals.filter((_deal, place) => furthest[place] >= index))
@@ -63,7 +59,11 @@ async function checkFigures(page: Page, app: App) {
   const legend = page.locator('[data-chart=stages] tbody tr')
   for (const [index, stage] of STAGES.slice(0, 4).entries()) {
     const found = open.filter((deal) => deal.stage === stage)
-    await expect(legend.nth(index).getByRole('cell')).toHaveText([dealsAndLate(found), short(value(found)), short(expected(found))])
+    await expect(legend.nth(index).getByRole('cell')).toHaveText([
+      dealsAndLate(found),
+      short(value(found)),
+      short(expected(found)),
+    ])
   }
   await expect(page.locator('[data-chart=stages] tfoot').getByRole('cell')).toHaveText([
     dealsAndLate(open),
@@ -78,12 +78,15 @@ test('B1, B2, B3: every figure matches the records', async ({ page, app }) => {
 })
 
 test('B2: a stage on the dashboard opens its deals, and Back returns', async ({ page, app }) => {
-  const deals: Deal[] = await app.get('/deals')
+  const deals = await app.get<Deal[]>('/deals')
   const count = deals.filter(({ stage }) => stage === 'proposal').length
   await page.goto('/')
   await page.getByRole('link', { name: `${count} deals in Proposal` }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Deals')
-  await expect(page.getByRole('button', { name: `Proposal ${count}`, exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: `Proposal ${count}`, exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await expect(page.getByText(`1-${count} of ${count}`)).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard')
@@ -109,7 +112,9 @@ test('B5: winning a deal and adding a follow-up change the figures', async ({ pa
   await save(page, 'Save activity')
   await openSection(page, 'Dashboard')
   await expect(page.getByRole('checkbox', { name: 'Mark done: Send the brochure' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first()).toContainText('Send the brochure')
+  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first()).toContainText(
+    'Send the brochure',
+  )
 })
 
 test('B2, P9: the board and the dashboard agree after a move', async ({ page, app }) => {
@@ -117,7 +122,7 @@ test('B2, P9: the board and the dashboard agree after a move', async ({ page, ap
   await page.getByRole('button', { name: 'Move to another stage: Solar yard sensors' }).click()
   await page.getByRole('menuitem', { name: 'Negotiation' }).click()
   await expect(page.getByText('Solar yard sensors moved to Negotiation')).toBeVisible()
-  const { totals, columns } = await app.get('/pipeline')
+  const { totals, columns } = await app.get<Pipeline>('/pipeline')
   const [total, revenue] = [short(totals.value_cents / 100), short(totals.expected_cents / 100)]
   await expect(page.getByText(`Open value${total}`)).toBeVisible()
   await expect(page.getByText(`Expected revenue${revenue}`)).toBeVisible()

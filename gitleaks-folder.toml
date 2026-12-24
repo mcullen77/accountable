@@ -1,0 +1,8 @@
+# For gitleaks' scan of the files in this folder. Its scan of the git history has no exceptions,
+# so a .env that is ever committed is still found.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env, where the user's own keys go, and the installed Python packages"
+paths = ['''^\.env$''', '''^\.venv/''']

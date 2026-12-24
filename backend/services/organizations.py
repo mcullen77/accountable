@@ -1,11 +1,10 @@
-from datetime import datetime
-
 from sqlalchemy import Connection, Select, delete, func, insert, select, update
 
 from backend import rules
 from backend.services import contacts as contact_service
 from backend.services import deals as deal_service
-from backend.services.common import many, one
+from backend.services.common import Edit, Writing, first, found, insert_one, many
+from backend.services.contacts import ContactFilter
 from backend.tables import contacts, deals, organizations
 
 
@@ -39,31 +38,39 @@ def list_organizations(conn: Connection) -> list[dict]:
 
 
 def get_organization(conn: Connection, organization_id: int) -> dict:
-    organization = one(conn, _query().where(organizations.c.id == organization_id), "organization")
-    return organization | {
-        "contacts": contact_service.list_contacts(conn, organization_id=organization_id),
+    return _with_counts(conn, organization_id) | {
+        "contacts": contact_service.list_contacts(conn, ContactFilter(organization_id=organization_id)),
         "deals": deal_service.list_deals(conn, deals.c.organization_id == organization_id),
     }
 
 
-def create_organization(conn: Connection, data: dict, now: datetime) -> dict:
-    result = conn.execute(insert(organizations).values(**data, created_at=now, updated_at=now))
-    return get_organization(conn, result.inserted_primary_key[0])
+def create_organization(work: Writing, data: dict) -> dict:
+    added = insert(organizations).values(**data, created_at=work.now, updated_at=work.now)
+    return get_organization(work.conn, insert_one(work.conn, added))
 
 
-def update_organization(conn: Connection, organization_id: int, data: dict, now: datetime) -> dict:
-    one(conn, select(organizations.c.id).where(organizations.c.id == organization_id), "organization")
-    conn.execute(update(organizations).where(organizations.c.id == organization_id).values(**data, updated_at=now))
-    return get_organization(conn, organization_id)
+def update_organization(work: Writing, edit: Edit) -> dict:
+    _check_saved(work.conn, edit.record_id)
+    change = update(organizations).where(organizations.c.id == edit.record_id)
+    work.conn.execute(change.values(**edit.data, updated_at=work.now))
+    return get_organization(work.conn, edit.record_id)
 
 
 def delete_impact(conn: Connection, organization_id: int) -> dict:
-    organization = one(conn, _query().where(organizations.c.id == organization_id), "organization")
+    organization = _with_counts(conn, organization_id)
     return {"contacts": organization["contact_count"], "deals": organization["deal_count"]}
 
 
 def delete_organization(conn: Connection, organization_id: int) -> None:
     """Delete an organization. Its contacts and deals stay, and its deals lose their main contact."""
-    one(conn, select(organizations.c.id).where(organizations.c.id == organization_id), "organization")
+    _check_saved(conn, organization_id)
     deal_service.clear_main_contacts_at(conn, organization_id)
     conn.execute(delete(organizations).where(organizations.c.id == organization_id))
+
+
+def _check_saved(conn: Connection, organization_id: int) -> None:
+    found(first(conn, select(organizations.c.id).where(organizations.c.id == organization_id)), "organization")
+
+
+def _with_counts(conn: Connection, organization_id: int) -> dict:
+    return found(first(conn, _query().where(organizations.c.id == organization_id)), "organization")

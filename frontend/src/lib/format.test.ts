@@ -1,5 +1,17 @@
 import { describe, expect, test } from 'vitest'
-import { addDays, dateTime, daysBetween, money, monthAndYear, monthName, plural, shortDate, shortMoney } from './format'
+
+import {
+  addDays,
+  dateTime,
+  daysBetween,
+  money,
+  monthAndYear,
+  monthName,
+  type Noun,
+  plural,
+  shortDate,
+  shortMoney,
+} from './format'
 
 describe('L5: money', () => {
   test.each([
@@ -28,21 +40,39 @@ describe('L5: money', () => {
 describe('L5: dates', () => {
   // vite.config.ts sets a time zone behind UTC, where new Date('2026-12-22') is the 21st
   test('the test runs behind UTC', () => expect(new Date('2026-12-22').getDate()).toBe(21))
-  test('no day shifts by time zone', () => {
-    expect(shortDate('2026-12-22')).toBe('22 Dec 2026')
-    expect(shortDate('2026-01-01')).toBe('1 Jan 2026')
-    expect(dateTime('2026-12-22T14:05:00')).toBe('22 Dec 2026, 14:05')
-    expect(dateTime('2026-12-22T00:00:00')).toBe('22 Dec 2026, 00:00')
-  })
+  test.each([
+    ['2026-12-22', '22 Dec 2026'],
+    ['2026-01-01', '1 Jan 2026'],
+  ])('%s is %s, whatever the time zone', (iso, text) => expect(shortDate(iso)).toBe(text))
+
+  test.each([
+    ['2026-12-22T14:05:00', '22 Dec 2026, 14:05'],
+    ['2026-12-22T00:00:00', '22 Dec 2026, 00:00'],
+  ])('%s is %s, whatever the time zone', (iso, text) => expect(dateTime(iso)).toBe(text))
+
   test('months', () => {
-    expect([monthName('2026-01', true), monthName('2026-12'), monthAndYear('2026-02')]).toEqual(['Jan 26', 'Dec', 'Feb 2026'])
+    expect([monthName('2026-01', true), monthName('2026-12'), monthAndYear('2026-02')]).toEqual([
+      'Jan 26',
+      'Dec',
+      'Feb 2026',
+    ])
   })
-  test('days between and adding days, across a clock change and a leap day', () => {
-    expect(daysBetween('2026-12-19', '2026-12-22')).toBe(3)
-    expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2)
-    expect(addDays('2026-12-22', 30)).toBe('2027-01-21')
-    expect(addDays('2028-02-28', 1)).toBe('2028-02-29')
+
+  test.each([
+    ['2026-12-19', '2026-12-22', 3],
+    ['2026-03-07', '2026-03-09', 2], // The clocks change between them
+    ['2026-12-22', '2027-01-21', 30],
+    ['2028-02-28', '2028-02-29', 1],
+  ])('from %s to %s is %i days', (from, to, days) => {
+    expect(daysBetween(from, to)).toBe(days)
+    expect(addDays(from, days)).toBe(to)
   })
 })
 
-test('plurals', () => expect([plural(1, 'deal'), plural(0, 'deal'), plural(1200, 'deal')]).toEqual(['1 deal', '0 deals', '1,200 deals']))
+test.each<[number, Noun, string]>([
+  [1, 'deal', '1 deal'],
+  [0, 'deal', '0 deals'],
+  [1200, 'deal', '1,200 deals'],
+  [1, ['activity', 'activities'], '1 activity'],
+  [2, ['activity', 'activities'], '2 activities'],
+])('%i of %s is "%s"', (count, noun, text) => expect(plural(count, noun)).toBe(text))

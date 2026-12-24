@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { ZodType } from 'zod'
+
 import {
   activitySchema,
   activitySchemaFor,
@@ -18,8 +19,23 @@ const DEAL = {
   name: 'Renewal', organization_id: 1, main_contact_id: null, stage: 'new', value_cents: '48,200', probability: '10',
   close_date: '2027-01-21', lost_reason: '',
 } // prettier-ignore
-const ACTIVITY = { kind: 'call', description: 'Spoke', occurred_at: '2026-12-22T14:05', follow_up_date: '', done: false }
+const ACTIVITY = {
+  kind: 'call',
+  description: 'Spoke',
+  occurred_at: '2026-12-22T14:05',
+  follow_up_date: '',
+  done: false,
+}
 const FOLLOW_UP = { about: 'deal', record_id: 1, kind: 'call', description: 'Ring back', follow_up_date: '2026-12-23' }
+
+const FORMS = {
+  organization: { schema: organizationSchema, valid: ORGANIZATION },
+  contact: { schema: contactSchema, valid: CONTACT },
+  deal: { schema: dealSchema, valid: DEAL },
+  activity: { schema: activitySchema, valid: ACTIVITY },
+  'follow-up': { schema: followUpSchema, valid: FOLLOW_UP },
+  'lost reason': { schema: lostReasonSchema, valid: {} },
+}
 
 function errors(schema: ZodType, values: object) {
   const result = schema.safeParse(values)
@@ -31,35 +47,36 @@ const WEBSITE = 'Enter a valid website, like example.com'
 const PROBABILITY = 'Enter a probability from 0 to 100'
 
 describe('R6: messages', () => {
-  test.each<[string, ZodType, object, string, unknown, string]>([
-    ['organization', organizationSchema, ORGANIZATION, 'name', '  ', 'Enter a name'],
-    ['organization', organizationSchema, ORGANIZATION, 'name', 'x'.repeat(201), 'Use 200 characters or fewer'],
-    ['organization', organizationSchema, ORGANIZATION, 'industry', 'x'.repeat(101), 'Use 100 characters or fewer'],
-    ['organization', organizationSchema, ORGANIZATION, 'notes', 'x'.repeat(5001), 'Use 5,000 characters or fewer'],
-    ['organization', organizationSchema, ORGANIZATION, 'website', 'javascript:alert(1)', WEBSITE],
-    ['organization', organizationSchema, ORGANIZATION, 'website', 'acme', WEBSITE],
-    ['organization', organizationSchema, ORGANIZATION, 'website', 'ftp://acme.example', WEBSITE],
-    ['contact', contactSchema, CONTACT, 'name', '', 'Enter a name'],
-    ['contact', contactSchema, CONTACT, 'email', 'sam@', EMAIL],
-    ['contact', contactSchema, CONTACT, 'phone', '1'.repeat(51), 'Use 50 characters or fewer'],
-    ['deal', dealSchema, DEAL, 'organization_id', null, 'Choose an organization'],
-    ['deal', dealSchema, DEAL, 'value_cents', '', 'Enter a value'],
-    ['deal', dealSchema, DEAL, 'value_cents', '-5', 'Enter a value of 0 or more'],
-    ['deal', dealSchema, DEAL, 'value_cents', 'lots', 'Enter a value of 0 or more'],
-    ['deal', dealSchema, DEAL, 'value_cents', '10.50', 'Enter a whole number of dollars'],
-    ['deal', dealSchema, DEAL, 'value_cents', '1000000001', 'Enter a value of $1 billion or less'],
-    ['deal', dealSchema, DEAL, 'probability', '101', PROBABILITY],
-    ['deal', dealSchema, DEAL, 'probability', '', PROBABILITY],
-    ['deal', dealSchema, DEAL, 'probability', '-1', PROBABILITY],
-    ['deal', dealSchema, DEAL, 'probability', '33.5', PROBABILITY],
-    ['deal', dealSchema, DEAL, 'close_date', '', 'Choose a close date'],
-    ['activity', activitySchema, ACTIVITY, 'description', ' ', 'Enter a description'],
-    ['activity', activitySchema, ACTIVITY, 'occurred_at', '', 'Choose a date and time'],
-    ['follow-up', followUpSchema, FOLLOW_UP, 'record_id', null, 'Choose a deal or contact'],
-    ['follow-up', followUpSchema, FOLLOW_UP, 'description', ' ', 'Enter a description'],
-    ['follow-up', followUpSchema, FOLLOW_UP, 'follow_up_date', '', 'Choose a follow-up date'],
-    ['lost reason', lostReasonSchema, {}, 'lost_reason', 'x'.repeat(501), 'Use 500 characters or fewer'],
-  ])('%s: %#', (_form, schema, valid, field, value, message) => {
+  test.each<[form: keyof typeof FORMS, field: string, value: unknown, message: string]>([
+    ['organization', 'name', '  ', 'Enter a name'],
+    ['organization', 'name', 'x'.repeat(201), 'Use 200 characters or fewer'],
+    ['organization', 'industry', 'x'.repeat(101), 'Use 100 characters or fewer'],
+    ['organization', 'notes', 'x'.repeat(5001), 'Use 5,000 characters or fewer'],
+    ['organization', 'website', 'javascript:alert(1)', WEBSITE],
+    ['organization', 'website', 'acme', WEBSITE],
+    ['organization', 'website', 'ftp://acme.example', WEBSITE],
+    ['contact', 'name', '', 'Enter a name'],
+    ['contact', 'email', 'sam@', EMAIL],
+    ['contact', 'phone', '1'.repeat(51), 'Use 50 characters or fewer'],
+    ['deal', 'organization_id', null, 'Choose an organization'],
+    ['deal', 'value_cents', '', 'Enter a value'],
+    ['deal', 'value_cents', '-5', 'Enter a value of 0 or more'],
+    ['deal', 'value_cents', 'lots', 'Enter a value of 0 or more'],
+    ['deal', 'value_cents', '10.50', 'Enter a whole number of dollars'],
+    ['deal', 'value_cents', '1000000001', 'Enter a value of $1 billion or less'],
+    ['deal', 'probability', '101', PROBABILITY],
+    ['deal', 'probability', '', PROBABILITY],
+    ['deal', 'probability', '-1', PROBABILITY],
+    ['deal', 'probability', '33.5', PROBABILITY],
+    ['deal', 'close_date', '', 'Choose a close date'],
+    ['activity', 'description', ' ', 'Enter a description'],
+    ['activity', 'occurred_at', '', 'Choose a date and time'],
+    ['follow-up', 'record_id', null, 'Choose a deal or contact'],
+    ['follow-up', 'description', ' ', 'Enter a description'],
+    ['follow-up', 'follow_up_date', '', 'Choose a follow-up date'],
+    ['lost reason', 'lost_reason', 'x'.repeat(501), 'Use 500 characters or fewer'],
+  ])('%s form, %s of %j', (...[form, field, value, message]) => {
+    const { schema, valid } = FORMS[form]
     expect(errors(schema, { ...valid, [field]: value })).toEqual({ [field]: message })
   })
 })
@@ -89,18 +106,22 @@ const LATER = { follow_up_date: 'Choose today or later' }
 
 describe('A9: activity dates', () => {
   const FUTURE = { occurred_at: 'Choose now or earlier. For something still to do, add a follow-up date' }
-  test('an activity can be in the past but not on a later day', () => {
-    const check = (occurred_at: string) => errors(activitySchemaFor(TODAY), { ...ACTIVITY, occurred_at })
-    expect(check('2025-01-01T09:00')).toEqual({})
-    expect(check(`${TODAY}T23:59`)).toEqual({})
-    expect(check(`${TOMORROW}T00:00`)).toEqual(FUTURE)
-    expect(check('')).toEqual({ occurred_at: 'Choose a date and time' })
+  test.each([
+    ['2025-01-01T09:00', {}],
+    [`${TODAY}T23:59`, {}],
+    [`${TOMORROW}T00:00`, FUTURE],
+    ['', { occurred_at: 'Choose a date and time' }],
+  ])('an activity at "%s" gives %j', (occurred_at, expected) => {
+    expect(errors(activitySchemaFor(TODAY), { ...ACTIVITY, occurred_at })).toEqual(expected)
   })
-  test('a new follow-up is today or later', () => {
-    for (const [schema, values] of [[activitySchemaFor(TODAY), ACTIVITY], [followUpSchemaFor(TODAY), FOLLOW_UP]] as const) {
-      expect(errors(schema, { ...values, follow_up_date: TODAY })).toEqual({})
-      expect(errors(schema, { ...values, follow_up_date: YESTERDAY })).toEqual(LATER)
-    }
+  test.each([
+    ['activity', activitySchemaFor(TODAY), ACTIVITY],
+    ['dashboard', followUpSchemaFor(TODAY), FOLLOW_UP],
+  ])('a new follow-up in the %s form is today or later', (...[, schema, values]) => {
+    expect(errors(schema, { ...values, follow_up_date: TODAY })).toEqual({})
+    expect(errors(schema, { ...values, follow_up_date: YESTERDAY })).toEqual(LATER)
+  })
+  test('a follow-up added from the dashboard needs a date', () => {
     expect(errors(followUpSchemaFor(TODAY), { ...FOLLOW_UP, follow_up_date: '' })).toEqual({
       follow_up_date: 'Choose a follow-up date',
     })
@@ -116,20 +137,31 @@ describe('A9: activity dates', () => {
 describe('P14: close dates', () => {
   const OPEN = { close_date: 'Choose today or later while the deal is open' }
   const CLOSED = { close_date: 'Choose today or earlier for a deal that is won or lost' }
-  const check = (stage: string, close_date: string, saved?: Parameters<typeof dealSchemaFor>[1]) =>
-    errors(dealSchemaFor(TODAY, saved), { ...DEAL, stage, close_date })
 
-  test('fit the stage', () => {
-    expect([check('new', YESTERDAY), check('new', TODAY), check('new', TOMORROW)]).toEqual([OPEN, {}, {}])
-    expect([check('won', YESTERDAY), check('won', TODAY), check('lost', TOMORROW)]).toEqual([{}, {}, CLOSED])
-    expect(check('new', '')).toEqual({ close_date: 'Choose a close date' })
+  test.each([
+    { stage: 'new', close_date: YESTERDAY, expected: OPEN },
+    { stage: 'new', close_date: TODAY, expected: {} },
+    { stage: 'new', close_date: TOMORROW, expected: {} },
+    { stage: 'won', close_date: YESTERDAY, expected: {} },
+    { stage: 'won', close_date: TODAY, expected: {} },
+    { stage: 'lost', close_date: TOMORROW, expected: CLOSED },
+    { stage: 'new', close_date: '', expected: { close_date: 'Choose a close date' } },
+  ])('$stage on "$close_date" gives $expected', ({ expected, ...typed }) => {
+    expect(errors(dealSchemaFor(TODAY), { ...DEAL, ...typed })).toEqual(expected)
   })
-  test('are left alone when saved, unless the deal closes now', () => {
-    expect(check('proposal', YESTERDAY, { stage: 'new', close_date: YESTERDAY })).toEqual({})
-    expect(check('new', YESTERDAY, { stage: 'won', close_date: YESTERDAY })).toEqual({})
-    expect(check('won', TOMORROW, { stage: 'new', close_date: TOMORROW })).toEqual(CLOSED)
+  test.each([
+    { from: 'new', stage: 'proposal', close_date: YESTERDAY, expected: {} },
+    { from: 'won', stage: 'new', close_date: YESTERDAY, expected: {} },
+    { from: 'new', stage: 'won', close_date: TOMORROW, expected: CLOSED },
+  ] as const)('a saved date of $close_date, moved from $from to $stage, gives $expected', (move) => {
+    const { from, stage, close_date, expected } = move
+    const schema = dealSchemaFor(TODAY, { stage: from, close_date })
+    expect(errors(schema, { ...DEAL, stage, close_date })).toEqual(expected)
   })
   test('are checked while other fields are wrong', () => {
-    expect(errors(dealSchemaFor(TODAY), { ...DEAL, name: '', close_date: YESTERDAY })).toEqual({ name: 'Enter a name', ...OPEN })
+    expect(errors(dealSchemaFor(TODAY), { ...DEAL, name: '', close_date: YESTERDAY })).toEqual({
+      name: 'Enter a name',
+      ...OPEN,
+    })
   })
 })

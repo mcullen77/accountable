@@ -1,0 +1,24 @@
+.combobox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+.combobox:disabled {
+  cursor: default;
+  color: var(--soft);
+}
+.combobox span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popover {
+  z-index: 50;
+  width: var(--radix-popover-trigger-width);
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-raised);
+}

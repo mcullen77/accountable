@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 ORGANIZATION = {"name": "Acme", "website": "acme.example", "industry": "Retail", "notes": "Hello"}
@@ -19,6 +21,25 @@ def test_only_this_computers_host_names_are_answered(client, host, status):
 @pytest.mark.parametrize("path", ["/docs", "/redoc"])
 def test_S6_no_pages_that_load_scripts_from_the_internet(client, path):
     assert client.get(path).status_code == 404
+
+
+def test_the_api_docs_use_only_files_on_this_computer(client):
+    page = client.get("/api/docs")
+    assert page.status_code == 200
+    files = re.findall(r'(?:src|href)="([^"]+)"', page.text)
+    assert len(files) == 3 and all(client.get(file).status_code == 200 for file in files)
+    assert "http://" not in page.text and "https://" not in page.text
+
+
+def test_the_api_docs_serve_nothing_else_from_the_package(client):
+    assert client.get("/api/docs/index.html").status_code == 422
+
+
+def test_every_request_is_described_in_the_api_docs(client):
+    paths = client.get("/api/openapi.json").json()["paths"]
+    requests = {f"{method} {path}": request for path, methods in paths.items() for method, request in methods.items()}
+    assert "post /api/deals/{deal_id}/move" in requests
+    assert [name for name, request in requests.items() if not request.get("description")] == []
 
 
 def test_S2_meta(client):

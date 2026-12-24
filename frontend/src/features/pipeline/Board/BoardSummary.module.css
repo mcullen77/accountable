@@ -1,0 +1,10 @@
+.summary {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 16px;
+  font-size: 15px;
+}
+.summary b {
+  margin-left: 8px;
+  font-size: 20px;
+}

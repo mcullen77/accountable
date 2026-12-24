@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from backend import config, db, tables
 from backend.services import activities, contacts, deals, organizations
+from backend.services.common import Writing
 
 TODAY = date(2026, 12, 22)
 NOW = datetime(2026, 12, 22, 14, 5)
@@ -27,8 +28,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("ACCOUNTABLE_TODAY", TODAY.isoformat())
     refuse_real_database(config.database_path())
     yield path
-    db.reader().dispose()
-    db._engine_for.cache_clear()
+    db.close()
 
 
 @pytest.fixture
@@ -41,20 +41,26 @@ def conn():
     engine.dispose()
 
 
+def now(conn) -> Writing:
+    return Writing(conn, NOW)
+
+
 class Make:
     """Creates records with sensible defaults, through the services."""
 
-    def __init__(self, conn):
-        self.conn = conn
+    def __init__(self, work: Writing):
+        self.work = work
+
+    def at(self, when: datetime) -> "Make":
+        """The same, but earlier, such as to make a deal that is late by NOW."""
+        return Make(Writing(self.work.conn, when))
 
     def organization(self, name="Northwind", **values):
         data = {"name": name, "website": None, "industry": None, "notes": None} | values
-        return organizations.create_organization(self.conn, data, NOW)["id"]
+        return organizations.create_organization(self.work, data)["id"]
 
-    def contact(self, name="Sam Patel", organization_id=None, status="lead", **values):
-        data = {"name": name, "email": None, "phone": None, "job_title": None} | values
-        data |= {"organization_id": organization_id, "status": status}
-        return contacts.create_contact(self.conn, data, NOW)["id"]
+    def contact(self, name="Sam Patel", organization_id=None, **values):
+        return contacts.create_contact(self.work, contact_data(name, organization_id, **values))["id"]
 
     def deal_data(self, name="Renewal", organization_id=None, **values):
         closed = values.get("stage") in ("won", "lost")
@@ -69,27 +75,30 @@ class Make:
             "lost_reason": None,
         } | values
 
-    def deal(self, name="Renewal", organization_id=None, now=NOW, **values):
-        """An earlier "now" makes a deal that is late by NOW."""
-        return deals.create_deal(self.conn, self.deal_data(name, organization_id, **values), now)["id"]
+    def deal(self, name="Renewal", organization_id=None, **values):
+        return deals.create_deal(self.work, self.deal_data(name, organization_id, **values))["id"]
 
-    def activity(self, contact_id=None, deal_id=None, description="Spoke", now=NOW, **values):
-        """An earlier "now" makes a follow-up that is overdue by NOW."""
+    def activity(self, **values):
         data = {
             "kind": "call",
-            "contact_id": contact_id,
-            "deal_id": deal_id,
-            "description": description,
-            "occurred_at": now,
+            "contact_id": None,
+            "deal_id": None,
+            "description": "Spoke",
+            "occurred_at": self.work.now,
             "follow_up_date": None,
             "done": False,
         } | values
-        return activities.create_activity(self.conn, data, now)["id"]
+        return activities.create_activity(self.work, data)["id"]
+
+
+def contact_data(name="Sam Patel", organization_id=None, **values):
+    blank = {"email": None, "phone": None, "job_title": None, "status": "lead"}
+    return blank | {"name": name, "organization_id": organization_id} | values
 
 
 @pytest.fixture
 def make(conn):
-    return Make(conn)
+    return Make(now(conn))
 
 
 @pytest.fixture

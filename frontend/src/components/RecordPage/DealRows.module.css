@@ -1,0 +1,13 @@
+.figures {
+  display: grid;
+  grid-template-columns: auto 90px 188px;
+  align-items: center;
+  gap: 12px;
+  text-align: right;
+}
+@media (max-width: 1150px) {
+  .figures {
+    grid-template-columns: auto 78px 172px;
+    gap: 8px;
+  }
+}

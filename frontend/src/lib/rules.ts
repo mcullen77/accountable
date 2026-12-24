@@ -1,5 +1,17 @@
 // The business rules the screens also need, so changes show at once. The backend is the authority: see backend/rules.py.
-import type { Activity, ContactStatus, Deal, Pipeline, Stage, StageId, Totals } from '../api/types'
+import type {
+  Activity,
+  ContactStatus,
+  Deal,
+  Pipeline,
+  PipelineColumn,
+  RecordKind,
+  Stage,
+  StageId,
+  Totals,
+} from '@/api/types'
+
+export const FULL_PERCENT = 100
 
 export const STAGE_NAMES: Record<StageId, string> = {
   new: 'New',
@@ -11,7 +23,19 @@ export const STAGE_NAMES: Record<StageId, string> = {
 }
 export const STAGE_IDS = Object.keys(STAGE_NAMES) as StageId[]
 
-export const STATUS_NAMES: Record<ContactStatus, string> = { lead: 'Lead', qualified: 'Qualified', customer: 'Customer' }
+export const STATUS_NAMES: Record<ContactStatus, string> = {
+  lead: 'Lead',
+  qualified: 'Qualified',
+  customer: 'Customer',
+}
+export const STATUS_IDS = Object.keys(STATUS_NAMES) as ContactStatus[]
+
+/** What one record of each kind is called. */
+export const RECORD_NOUNS: Record<RecordKind, string> = {
+  organizations: 'organization',
+  contacts: 'contact',
+  deals: 'deal',
+}
 
 export const isOpen = (stage: StageId) => stage !== 'won' && stage !== 'lost'
 
@@ -35,31 +59,41 @@ export const totalsOf = (deals: Deal[]): Totals => ({
   expected_cents: deals.reduce((sum, deal) => sum + deal.expected_cents, 0),
 })
 
+export const topDealOf = (board: Pipeline, stage: StageId): Deal | undefined =>
+  board.columns.find((column) => column.stage === stage)?.deals[0]
+
+export interface BoardMove {
+  id: number
+  stage: StageId
+  /** The card to place it above, or null for the bottom of the column */
+  beforeId: number | null
+  /** What the deal takes if its stage changes */
+  usualProbability: number
+}
+
 /** The board after a move, with every total worked out again. */
-export function moveOnBoard(
-  board: Pipeline,
-  move: { id: number; stage: StageId; beforeId: number | null },
-  stages: Stage[],
-): Pipeline {
+export function moveOnBoard(board: Pipeline, move: BoardMove): Pipeline {
   const deal = board.columns.flatMap((column) => column.deals).find(({ id }) => id === move.id)
   if (!deal) return board
-  const probability = deal.stage === move.stage ? deal.probability : usualProbability(stages, move.stage)
-  const moved = {
-    ...deal,
-    stage: move.stage,
-    probability,
-    expected_cents: Math.floor((deal.value_cents * probability) / 100),
-  }
+  const moved = withStage(deal, move)
   const columns = board.columns.map((column) => {
     const rest = column.deals.filter(({ id }) => id !== move.id)
-    if (column.stage === move.stage) {
-      const place = rest.findIndex(({ id }) => id === move.beforeId)
-      rest.splice(place < 0 ? rest.length : place, 0, moved)
-    } else if (rest.length === column.deals.length) {
-      return column
-    }
-    return { stage: column.stage, deals: rest, ...totalsOf(rest) }
+    if (column.stage === move.stage)
+      return columnOf(column.stage, insertBefore(rest, { deal: moved, beforeId: move.beforeId }))
+    return rest.length === column.deals.length ? column : columnOf(column.stage, rest)
   })
   const open = columns.filter(({ stage }) => isOpen(stage)).flatMap(({ deals }) => deals)
   return { columns, totals: totalsOf(open) }
+}
+
+const columnOf = (stage: StageId, deals: Deal[]): PipelineColumn => ({ stage, deals, ...totalsOf(deals) })
+
+function withStage(deal: Deal, { stage, usualProbability }: BoardMove): Deal {
+  const probability = deal.stage === stage ? deal.probability : usualProbability
+  return { ...deal, stage, probability, expected_cents: Math.floor((deal.value_cents * probability) / FULL_PERCENT) }
+}
+
+function insertBefore(deals: Deal[], { deal, beforeId }: { deal: Deal; beforeId: number | null }) {
+  const place = deals.findIndex(({ id }) => id === beforeId)
+  return place < 0 ? [...deals, deal] : deals.toSpliced(place, 0, deal)
 }

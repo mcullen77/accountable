@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test'
+
+import type { DealDetail, DeleteImpact, OrganizationDetail } from '../frontend/src/api/types'
 import { type App, choose, columnText, detail, dialog, expect, openSection, row, save, test } from './fixtures'
 
 /** Search, sort, cancel a delete, then check changes survive a refresh and a restart. The same for all three tables. */
-async function useTable(page: Page, app: App, name: string, noun: string) {
+async function useTable({ page, app }: { page: Page; app: App }, { name, noun }: { name: string; noun: string }) {
   const search = page.getByRole('textbox', { name: `Search ${noun}s` })
   await search.fill(name.toUpperCase())
   await expect(page.getByText('1-1 of 1')).toBeVisible()
@@ -41,7 +43,7 @@ test('R1, R2, S4, D1: organizations', async ({ page, app }) => {
   await dialog(page).getByLabel('Industry').fill('Printing')
   await save(page, 'Save organization')
   await expect(page.getByText('Organization saved')).toBeVisible()
-  await useTable(page, app, 'Zebra Works', 'organization')
+  await useTable({ page, app }, { name: 'Zebra Works', noun: 'organization' })
 
   await page.getByRole('button', { name: 'Edit Zebra Works' }).click()
   await expect(dialog(page).getByLabel('Website')).toHaveValue('https://zebra.example')
@@ -61,9 +63,9 @@ test('R1, R2, S4, D1: contacts', async ({ page, app }) => {
   await page.getByRole('button', { name: 'New contact' }).click()
   await dialog(page).getByLabel('Name').fill('Zadie Young')
   await dialog(page).getByLabel('Email').fill('zadie@tidewater.example')
-  await choose(page, 'Organization', 'Tidewater Logistics')
+  await choose(page, { Organization: 'Tidewater Logistics' })
   await save(page, 'Save contact')
-  await useTable(page, app, 'Zadie Young', 'contact')
+  await useTable({ page, app }, { name: 'Zadie Young', noun: 'contact' })
 
   await page.getByRole('button', { name: 'Edit Zadie Young' }).click()
   await dialog(page).getByLabel('Status').selectOption('Qualified')
@@ -83,12 +85,12 @@ test('R1, R2, S4, D1: deals', async ({ page, app }) => {
   await page.goto('/deals')
   await page.getByRole('button', { name: 'New deal', exact: true }).click()
   await dialog(page).getByLabel('Name').fill('Zinc order')
-  await choose(page, 'Organization', 'Copperline Tools')
-  await choose(page, 'Main contact', 'Mei Tanaka')
+  await choose(page, { Organization: 'Copperline Tools' })
+  await choose(page, { 'Main contact': 'Mei Tanaka' })
   await dialog(page).getByLabel('Value in US dollars').fill('12,500')
   await expect(dialog(page).getByLabel('Close date')).toHaveValue('2027-01-21')
   await save(page, 'Save deal')
-  await useTable(page, app, 'Zinc order', 'deal')
+  await useTable({ page, app }, { name: 'Zinc order', noun: 'deal' })
 
   await page.getByRole('button', { name: 'Edit Zinc order' }).click()
   await dialog(page).getByLabel('Stage').selectOption('Proposal')
@@ -98,7 +100,8 @@ test('R1, R2, S4, D1: deals', async ({ page, app }) => {
   await expect(row(page, 'Zinc order')).toContainText('55%')
   await page.reload()
   await page.getByRole('textbox', { name: 'Search deals' }).fill('Zinc')
-  for (const text of ['Proposal', '$12,500', '55%', '$6,875', '21 Jan 2027']) await expect(row(page, 'Zinc order')).toContainText(text)
+  for (const text of ['Proposal', '$12,500', '55%', '$6,875', '21 Jan 2027'])
+    await expect(row(page, 'Zinc order')).toContainText(text)
   await page.getByRole('button', { name: 'Delete Zinc order' }).click()
   await expect(dialog(page)).toContainText('Its 1 stage change will be deleted too.')
   await save(page, 'Delete deal')
@@ -106,7 +109,7 @@ test('R1, R2, S4, D1: deals', async ({ page, app }) => {
 })
 
 test('D2, D3, D4: confirmations count what is linked, and deleting does what they say', async ({ page, app }) => {
-  const organization = await app.get('/organizations/3')
+  const organization = await app.get<OrganizationDetail>('/organizations/3')
   await page.goto('/organizations/3')
   await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog(page)).toContainText(
@@ -114,18 +117,20 @@ test('D2, D3, D4: confirmations count what is linked, and deleting does what the
   )
   await save(page, 'Delete organization')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Organizations')
-  const deal = await app.get(`/deals/${organization.deals[0].id}`)
+  const deal = await app.get<DealDetail>(`/deals/${organization.deals[0].id}`)
   expect([deal.organization_id, deal.main_contact_id]).toEqual([null, null])
 
-  const { deals, activities } = await app.get('/contacts/1/delete-impact')
+  const { deals, activities } = await app.get<DeleteImpact['contacts']>('/contacts/1/delete-impact')
   await page.goto('/contacts/1')
   await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(dialog(page)).toContainText(`They are the main contact on ${deals} deals, which will be kept with no main contact.`)
+  await expect(dialog(page)).toContainText(
+    `They are the main contact on ${deals} deals, which will be kept with no main contact.`,
+  )
   await expect(dialog(page)).toContainText(`Their own ${activities} activit`)
   await save(page, 'Delete contact')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Contacts')
 
-  const impact = await app.get('/deals/29/delete-impact')
+  const impact = await app.get<DeleteImpact['deals']>('/deals/29/delete-impact')
   await page.goto('/deals/29')
   await page.getByRole('main').getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(dialog(page)).toContainText(`${impact.activities} activit`)
@@ -139,7 +144,9 @@ test('R6: mistakes are explained beside their fields', async ({ page }) => {
   await page.getByRole('button', { name: 'New contact' }).click()
   await dialog(page).getByLabel('Email').fill('sam@')
   await dialog(page).getByLabel('Phone').click()
-  await expect(dialog(page).getByLabel('Email')).toHaveAccessibleDescription('Enter a valid email, like sam@example.com')
+  await expect(dialog(page).getByLabel('Email')).toHaveAccessibleDescription(
+    'Enter a valid email, like sam@example.com',
+  )
   await dialog(page).getByRole('button', { name: 'Save contact' }).click()
   await expect(dialog(page).getByLabel('Name')).toHaveAccessibleDescription('Enter a name')
   await expect(dialog(page).getByLabel('Name')).toBeFocused()
@@ -153,8 +160,12 @@ test('R6: mistakes are explained beside their fields', async ({ page }) => {
   await dialog(page).getByLabel('Probability of close').fill('101')
   await dialog(page).getByRole('button', { name: 'Save deal' }).click()
   await expect(dialog(page).getByLabel('Value in US dollars')).toHaveAccessibleDescription('Enter a value of 0 or more')
-  await expect(dialog(page).getByLabel('Probability of close')).toHaveAccessibleDescription('Enter a probability from 0 to 100')
-  await expect(dialog(page).getByRole('combobox', { name: 'Organization' })).toHaveAccessibleDescription('Choose an organization')
+  await expect(dialog(page).getByLabel('Probability of close')).toHaveAccessibleDescription(
+    'Enter a probability from 0 to 100',
+  )
+  await expect(dialog(page).getByRole('combobox', { name: 'Organization' })).toHaveAccessibleDescription(
+    'Choose an organization',
+  )
 })
 
 test("R6: the API's own messages also appear beside the field", async ({ page, app }) => {
@@ -162,9 +173,9 @@ test("R6: the API's own messages also appear beside the field", async ({ page, a
   await page.goto('/contacts')
   await page.getByRole('button', { name: 'New contact' }).click()
   await dialog(page).getByLabel('Name').fill('Late Arrival')
-  await choose(page, 'Organization', 'Larkspur Books')
+  await choose(page, { Organization: 'Larkspur Books' })
   // Deleted in another window while this form was open
-  await app.send('DELETE', '/organizations/14')
+  await app.delete('/organizations/14')
   await dialog(page).getByRole('button', { name: 'Save contact' }).click()
   await expect(dialog(page).getByRole('combobox', { name: 'Organization' })).toHaveAccessibleDescription(
     'That organization no longer exists. Choose another',
@@ -248,7 +259,9 @@ test('R2: every column of every table fits in a 1280 pixel window, late deals in
     await page.goto(path)
     await page.getByLabel('Rows per page').selectOption('100')
     await expect(page.getByText(/^1-(\d+) of \1$/)).toBeVisible()
-    const hidden = await page.getByRole('table').evaluate((table) => table.scrollWidth - table.parentElement!.clientWidth)
+    const hidden = await page
+      .getByRole('table')
+      .evaluate((table) => table.scrollWidth - table.parentElement!.clientWidth)
     expect(hidden, path).toBeLessThanOrEqual(0)
   }
 })

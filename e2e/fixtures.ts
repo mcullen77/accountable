@@ -3,19 +3,27 @@
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { backup, DatabaseSync } from 'node:sqlite'
+
 import { test as base, expect, type Locator, type Page, type Request } from '@playwright/test'
-import { delay, portInUse, ROOT, startBackend, startFrontend, stop, waitForUrl } from '../scripts/processes.mjs'
+
+import { delay, portInUse, waitForUrl } from '../scripts/network.mjs'
+import { ROOT, startBackend, startFrontend, stop } from '../scripts/processes.mjs'
 import { TODAY } from './setup'
 
 export { expect, TODAY }
 
-type Json = any
+// Each worker adds its own number to these
+const FIRST_PORT = { api: 8100, web: 5200 }
+const NO_CONTENT = 204
+const SAVE_TIMEOUT_MS = 2000
+const POLL_MS = 20
 
 export interface App {
   database: string
   /** Read from the API directly, to check the screens against it */
-  get: (path: string) => Promise<Json>
-  send: (method: string, path: string, body?: unknown) => Promise<Json>
+  get: <Answer = unknown>(path: string) => Promise<Answer>
+  post: <Answer = unknown>(path: string, body: unknown) => Promise<Answer>
+  delete: (path: string) => Promise<void>
   /** Stop the backend and start it again on the same database */
   restart: () => Promise<void>
   /** Accept a console error the test causes on purpose */
@@ -28,8 +36,14 @@ export function refuseRealDatabase(database: string) {
   }
 }
 
+interface Ports {
+  api: number
+  web: number
+}
+
 interface WorkerFixtures {
-  ports: { api: number; web: number }
+  firstPort: Ports
+  ports: Ports
   backend: { database: string; url: string; restart: () => Promise<void> }
 }
 
@@ -45,14 +59,65 @@ async function restoreSample(database: string) {
   rmSync(path.join(path.dirname(database), 'backups'), { recursive: true, force: true })
 }
 
+/** Calls to the API that don't go through a page. */
+function apiAt(url: string): Pick<App, 'get' | 'post' | 'delete'> {
+  const send = async (route: string, { method = 'GET', body }: { method?: string; body?: unknown } = {}) => {
+    const response = await fetch(url + route, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    if (!response.ok) throw new Error(`${method} ${route}: ${response.status} ${await response.text()}`)
+    return response.status === NO_CONTENT ? null : response.json()
+  }
+  return {
+    get: (route) => send(route),
+    post: (route, body) => send(route, { method: 'POST', body }),
+    delete: (route) => send(route, { method: 'DELETE' }),
+  }
+}
+
+/** Every console error, page error and request to another host, as they happen. */
+function watchForProblems(page: Page, ownHost: string) {
+  const problems: string[] = []
+  page.on(
+    'console',
+    (message) => message.type() === 'error' && problems.push(`${message.text()} ${message.location().url}`),
+  )
+  page.on('pageerror', (error) => problems.push(error.message))
+  page.on('request', (request) => {
+    const { protocol, host } = new URL(request.url())
+    if (protocol.startsWith('http') && host !== ownHost) problems.push(`Request to ${request.url()}`)
+  })
+  return problems
+}
+
+/** The changes sent to the API that it hasn't answered yet. */
+function watchSaves(page: Page) {
+  const saving = new Set<Request>()
+  page.on('request', (request) => request.method() !== 'GET' && saving.add(request))
+  page.on('requestfinished', (request) => saving.delete(request))
+  page.on('requestfailed', (request) => saving.delete(request))
+  return saving
+}
+
+/** Wait for the saves to be answered. False if time runs out. */
+async function allDone(saving: Set<Request>) {
+  const deadline = Date.now() + SAVE_TIMEOUT_MS
+  while (saving.size && Date.now() < deadline) await delay(POLL_MS)
+  return saving.size === 0
+}
+
 export const test = base.extend<{ app: App }, WorkerFixtures>({
+  firstPort: [FIRST_PORT, { scope: 'worker', option: true }],
+
   ports: [
-    async ({}, use, worker) => {
-      const ports = { api: 8100 + worker.parallelIndex, web: 5200 + worker.parallelIndex }
+    async ({ firstPort }, use, worker) => {
+      const ports = { api: firstPort.api + worker.parallelIndex, web: firstPort.web + worker.parallelIndex }
       for (const port of Object.values(ports)) {
         if (await portInUse(port)) throw new Error(`The tests need port ${port}, which is in use.`)
       }
-      const web = startFrontend(ports.web, ports.api, 'preview', { stdio: 'ignore' })
+      const web = startFrontend({ ...ports, mode: 'preview' }, { stdio: 'ignore' })
       await waitForUrl(`http://127.0.0.1:${ports.web}/`, web)
       await use(ports)
       await stop(web)
@@ -92,21 +157,11 @@ export const test = base.extend<{ app: App }, WorkerFixtures>({
   app: async ({ backend }, use, info) => {
     const { database, url, restart } = backend
     await restoreSample(database)
-    const send = async (method: string, route: string, body?: unknown) => {
-      const response = await fetch(url + route, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
-      if (!response.ok) throw new Error(`${method} ${route}: ${response.status} ${await response.text()}`)
-      return response.status === 204 ? null : response.json()
-    }
     const accepted: RegExp[] = []
     allowed.set(info.testId, accepted)
     await use({
       database,
-      get: (route) => send('GET', route),
-      send,
+      ...apiAt(url),
       restart,
       expectError: (message) => accepted.push(message),
     })
@@ -116,24 +171,13 @@ export const test = base.extend<{ app: App }, WorkerFixtures>({
 
   // Every test fails on a console error, or a request to another host
   page: async ({ page, app, ports }, use, info) => {
-    const problems: string[] = []
-    const saving = new Set<Request>()
-    page.on('request', (request) => request.method() !== 'GET' && saving.add(request))
-    page.on('requestfinished', (request) => saving.delete(request))
-    page.on('requestfailed', (request) => saving.delete(request))
-    page.on('console', (message) => message.type() === 'error' && problems.push(`${message.text()} ${message.location().url}`))
-    page.on('pageerror', (error) => problems.push(error.message))
-    page.on('request', (request) => {
-      const { protocol, host } = new URL(request.url())
-      if (protocol.startsWith('http') && host !== `127.0.0.1:${ports.web}`) problems.push(`Request to ${request.url()}`)
-    })
+    const problems = watchForProblems(page, `127.0.0.1:${ports.web}`)
+    const saving = watchSaves(page)
     await use(page)
     // A save still running could change the next test's data. Let it finish, or stop the backend to end it.
-    const deadline = Date.now() + 2000
-    while (saving.size && Date.now() < deadline) await delay(20)
-    const unfinished = saving.size > 0
+    const finished = await allDone(saving)
     await page.goto('about:blank')
-    if (unfinished) await app.restart()
+    if (!finished) await app.restart()
     const accepted = allowed.get(info.testId) ?? []
     expect(problems.filter((problem) => !accepted.some((pattern) => pattern.test(problem)))).toEqual([])
   },
@@ -143,11 +187,13 @@ const allowed = new Map<string, RegExp[]>()
 
 export const dialog = (page: Page) => page.getByRole('dialog')
 
-/** Choose from a searchable select. */
-export async function choose(page: Page, label: string, name: string) {
-  await dialog(page).getByRole('combobox', { name: label }).click()
-  await page.getByPlaceholder('Type to search').fill(name)
-  await page.getByRole('option', { name, exact: true }).click()
+/** Choose from searchable selects, given as the label of each and the name to choose. */
+export async function choose(page: Page, choices: Record<string, string>) {
+  for (const [label, name] of Object.entries(choices)) {
+    await dialog(page).getByRole('combobox', { name: label }).click()
+    await page.getByPlaceholder('Type to search').fill(name)
+    await page.getByRole('option', { name, exact: true }).click()
+  }
 }
 
 export async function save(page: Page, button: string) {
@@ -166,12 +212,18 @@ export const row = (page: Page, name: string): Locator =>
   page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) })
 
 export async function openSection(page: Page, name: string) {
-  await page.getByRole('navigation').getByRole('link', { name: new RegExp(`^${name}`) }).click()
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: new RegExp(`^${name}`) })
+    .click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
 }
 
 /** One of a record's details, by its name. */
 export const detail = (page: Page, name: string) =>
-  page.locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${name}$`) }) }).locator('dd')
+  page
+    .locator('dl > div')
+    .filter({ has: page.locator('dt', { hasText: new RegExp(`^${name}$`) }) })
+    .locator('dd')
 
 export const timeline = (page: Page) => page.getByRole('region', { name: 'Timeline' }).getByRole('listitem')

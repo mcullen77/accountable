@@ -1,34 +1,31 @@
-import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { recordQuery } from '../../api/queries'
-import { StatusBadge } from '../../components/Badges'
-import { Button } from '../../components/Button'
-import { RecordLink } from '../../components/RecordLink'
-import { DealRows, LinkedPanel, RecordPage } from '../../components/RecordPage'
-import { Timeline } from '../../components/Timeline'
-import { money } from '../../lib/format'
-import { ContactForm } from '../contacts/ContactForm'
-import { DealForm } from '../deals/DealForm'
+
+import { useRecord } from '@/api/queries'
+import type { OrganizationDetail } from '@/api/types'
+import { money } from '@/lib/format'
+import { StatusBadge } from '@/components/Badges/Badges'
+import { Button } from '@/components/Button/Button'
+import { RecordLink } from '@/components/RecordLink/RecordLink'
+import { DealRows } from '@/components/RecordPage/DealRows'
+import type { Detail } from '@/components/RecordPage/DetailsPanel'
+import { LinkedPanel } from '@/components/RecordPage/LinkedPanel'
+import { RecordPage } from '@/components/RecordPage/RecordPage'
+import { Timeline } from '@/components/Timeline/Timeline'
+import { ContactForm } from '@/features/contacts/ContactForm'
+import { DealForm } from '@/features/deals/DealForm/DealForm'
 import { OrganizationForm } from './OrganizationForm'
 import { WebsiteLink } from './WebsiteLink'
 
 export function OrganizationPage() {
   const id = Number(useParams().id)
-  const query = useQuery(recordQuery('organizations', id))
+  const query = useRecord('organizations', id)
   const [adding, setAdding] = useState<'contact' | 'deal' | null>(null)
   return (
     <RecordPage
       kind="organizations"
       query={query}
-      details={(organization) => [
-        ['Industry', organization.industry],
-        ['Website', organization.website && <WebsiteLink url={organization.website} />],
-        ['Contacts', <span className="mono">{organization.contacts.length}</span>],
-        ['Open deals', <span className="mono">{organization.open_deal_count}</span>],
-        ['Open value', <span className="mono">{money(organization.open_value_cents)}</span>],
-        ['Notes', organization.notes],
-      ]}
+      details={detailsOf}
       form={(organization, onClose) => <OrganizationForm organization={organization} onClose={onClose} />}
     >
       {(organization) => (
@@ -63,3 +60,12 @@ export function OrganizationPage() {
     </RecordPage>
   )
 }
+
+const detailsOf = (organization: OrganizationDetail): Detail[] => [
+  ['Industry', organization.industry],
+  ['Website', organization.website && <WebsiteLink url={organization.website} />],
+  ['Contacts', <span className="mono">{organization.contacts.length}</span>],
+  ['Open deals', <span className="mono">{organization.open_deal_count}</span>],
+  ['Open value', <span className="mono">{money(organization.open_value_cents)}</span>],
+  ['Notes', organization.notes],
+]

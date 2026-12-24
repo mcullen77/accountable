@@ -1,13 +1,18 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+
 import { card } from './board'
 import { dialog, expect, row, test } from './fixtures'
 
 async function check(page: Page) {
   // Colours part-way through a fade would fail the contrast check
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))))
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))),
+  )
   const { violations } = await new AxeBuilder({ page }).analyze()
-  const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target, failureSummary }) => `${target} ${failureSummary}`).join('\n')}`)
+  const found = violations.map(
+    ({ id, nodes }) => `${id}: ${nodes.map(({ target, failureSummary }) => `${target} ${failureSummary}`).join('\n')}`,
+  )
   expect(found).toEqual([])
 }
 
@@ -74,6 +79,10 @@ const DIALOGS: Record<string, { path: string; open: (page: Page) => Promise<void
   },
 }
 
+// Forward enough to go round the longest dialog's controls, then some of the way back
+const TABS_FORWARD = 10
+const TABS_BACK = 4
+
 for (const [name, { path, open }] of Object.entries(DIALOGS)) {
   test(`L2, L3: ${name}`, async ({ page }) => {
     await page.goto(path)
@@ -83,8 +92,8 @@ for (const [name, { path, open }] of Object.entries(DIALOGS)) {
 
     // Focus stays inside, both ways, and goes back when it closes
     const inside = () => page.evaluate(() => Boolean(document.activeElement?.closest('[role=dialog]')))
-    for (let press = 0; press < 14; press++) {
-      await page.keyboard.press(press < 10 ? 'Tab' : 'Shift+Tab')
+    for (const key of [...Array(TABS_FORWARD).fill('Tab'), ...Array(TABS_BACK).fill('Shift+Tab')]) {
+      await page.keyboard.press(key)
       expect(await inside()).toBe(true)
     }
     await page.keyboard.press('Escape')
@@ -114,5 +123,10 @@ test('L4: every status has a word as well as a colour', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Search deals' }).fill('Hospital')
   await expect(row(page, 'Hospital bed frames').getByText('Negotiation')).toBeVisible()
   await page.goto('/contacts')
-  await expect(page.locator('tbody tr').first().getByText(/^(Lead|Qualified|Customer)$/)).toBeVisible()
+  await expect(
+    page
+      .locator('tbody tr')
+      .first()
+      .getByText(/^(Lead|Qualified|Customer)$/),
+  ).toBeVisible()
 })

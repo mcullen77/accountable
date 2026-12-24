@@ -8,7 +8,9 @@ test('A1, A4, A5, A9: log, edit and delete an activity on a deal', async ({ page
   await dialog(page).getByLabel('Description').fill('Sent the final contract')
   await dialog(page).getByLabel('Date and time').fill('2026-12-23T09:15')
   await dialog(page).getByRole('button', { name: 'Save activity' }).click()
-  await expect(dialog(page).getByText('Choose now or earlier. For something still to do, add a follow-up date')).toBeVisible()
+  await expect(
+    dialog(page).getByText('Choose now or earlier. For something still to do, add a follow-up date'),
+  ).toBeVisible()
   // Midnight has always passed, whatever time the tests run
   await dialog(page).getByLabel('Date and time').fill('2026-12-22T00:00')
   await save(page, 'Save activity')
@@ -16,7 +18,9 @@ test('A1, A4, A5, A9: log, edit and delete an activity on a deal', async ({ page
   await expect(newest).toContainText('Sent the final contract')
   await expect(newest).toContainText('22 Dec 2026, 00:00')
   await expect(newest).toHaveAttribute('data-kind', 'email')
-  const times = await timeline(page).locator('time').evaluateAll((all) => all.map((time) => time.getAttribute('datetime')))
+  const times = await timeline(page)
+    .locator('time')
+    .evaluateAll((all) => all.map((time) => time.getAttribute('datetime')))
   expect(times).toEqual([...times].sort().reverse())
 
   await newest.getByRole('button', { name: /Edit or delete/ }).click()
@@ -32,7 +36,10 @@ test('A1, A4, A5, A9: log, edit and delete an activity on a deal', async ({ page
     await expect(timeline(page).first().getByRole('link', { name: 'Fleet telematics phase 2' })).toBeVisible()
   }
   const count = await timeline(page).count()
-  await timeline(page).first().getByRole('button', { name: /Edit or delete/ }).click()
+  await timeline(page)
+    .first()
+    .getByRole('button', { name: /Edit or delete/ })
+    .click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await expect(dialog(page)).toContainText('"Sent the signed contract" will be deleted.')
   await save(page, 'Delete activity')
@@ -52,7 +59,9 @@ test('A2, A3: a stage change adds an entry with nothing to edit', async ({ page 
   await page.goto('/contacts/3')
   await expect(timeline(page).first()).toContainText('Moved from Negotiation to Won')
   await openSection(page, 'Dashboard')
-  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first()).toContainText('Moved from Negotiation to Won')
+  await expect(page.getByRole('region', { name: 'Recent activity' }).getByRole('listitem').first()).toContainText(
+    'Moved from Negotiation to Won',
+  )
 })
 
 test('A8, A9: follow-ups are upcoming or overdue until marked done, from the dashboard', async ({ page }) => {
@@ -81,7 +90,10 @@ test('A8, A9: follow-ups are upcoming or overdue until marked done, from the das
   await page.goto(record)
   await expect(timeline(page).filter({ hasText: text })).toContainText('Overdue')
   // Its date has passed, but the rest of it can still be edited
-  await timeline(page).filter({ hasText: text }).getByRole('button', { name: /Edit or delete/ }).click()
+  await timeline(page)
+    .filter({ hasText: text })
+    .getByRole('button', { name: /Edit or delete/ })
+    .click()
   await page.getByRole('menuitem', { name: 'Edit' }).click()
   await dialog(page).getByLabel('Description').fill('Chase the invoice')
   await save(page, 'Save activity')
@@ -95,7 +107,9 @@ test('A8, A9: follow-ups are upcoming or overdue until marked done, from the das
   await expect(page.getByRole('checkbox', { name: 'Done: Chase the invoice' })).toBeChecked()
 })
 
-test('A8: a follow-up added from the dashboard, for a deal and for a contact, links to its record', async ({ page }) => {
+test('A8: a follow-up added from the dashboard, for a deal and for a contact, links to its record', async ({
+  page,
+}) => {
   await page.goto('/')
   const add = page.getByRole('button', { name: 'Add follow-up' })
   const upcoming = page.getByRole('list', { name: 'Upcoming follow-ups' }).getByRole('listitem')
@@ -104,7 +118,7 @@ test('A8: a follow-up added from the dashboard, for a deal and for a contact, li
   for (const message of ['Choose a deal or contact', 'Enter a description', 'Choose a follow-up date']) {
     await expect(dialog(page).getByText(message, { exact: true })).toBeVisible()
   }
-  await choose(page, 'Deal', 'Test bench upgrade')
+  await choose(page, { Deal: 'Test bench upgrade' })
   await dialog(page).getByText('Call', { exact: true }).click()
   await dialog(page).getByLabel('Description').fill('Ask about the delivery bay')
   await dialog(page).getByLabel('Follow-up date').fill('2026-12-23')
@@ -121,10 +135,10 @@ test('A8: a follow-up added from the dashboard, for a deal and for a contact, li
   // Changing to a contact lets go of the deal
   await openSection(page, 'Dashboard')
   await add.click()
-  await choose(page, 'Deal', 'Test bench upgrade')
+  await choose(page, { Deal: 'Test bench upgrade' })
   await dialog(page).getByText('Contact', { exact: true }).first().click()
   await expect(dialog(page).getByRole('combobox', { name: 'Contact' })).toHaveText('Choose a contact')
-  await choose(page, 'Contact', 'Priya Nair')
+  await choose(page, { Contact: 'Priya Nair' })
   await dialog(page).getByLabel('Description').fill('Wish them a happy new year')
   await dialog(page).getByLabel('Follow-up date').fill('2027-01-01')
   await save(page, 'Save follow-up')

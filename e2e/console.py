@@ -8,12 +8,13 @@ import os
 import signal
 import subprocess
 import sys
+from typing import Any
 
-WINDOWS = os.name == "nt"
+STOP_TIMEOUT_SECONDS = 30
 
 
 def press_ctrl_c(process: subprocess.Popen) -> None:
-    if not WINDOWS:
+    if sys.platform != "win32":
         os.killpg(process.pid, signal.SIGINT)
         return
     import ctypes
@@ -28,16 +29,16 @@ def press_ctrl_c(process: subprocess.Popen) -> None:
 
 def stop_everything(process: subprocess.Popen) -> None:
     """If Ctrl+C didn't work, the test fails, but its servers must not be left running."""
-    if WINDOWS:
-        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, check=False)
     else:
         os.killpg(process.pid, signal.SIGKILL)
 
 
 def main() -> None:
     log, *command = sys.argv[1:]
-    options = {"start_new_session": True}
-    if WINDOWS:
+    options: dict[str, Any] = {"start_new_session": True}
+    if sys.platform == "win32":
         import ctypes
 
         # Some launchers make their children ignore Ctrl+C. A person's terminal doesn't.
@@ -46,11 +47,13 @@ def main() -> None:
         options = {"creationflags": subprocess.CREATE_NEW_CONSOLE, "startupinfo": hidden}
     with open(log, "wb") as output:
         # Sharing this process's input would block the command, because readline below is waiting on it
-        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, **options)
+        process = subprocess.Popen(
+            command, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, **options
+        )
         try:
             sys.stdin.readline()
             press_ctrl_c(process)
-            print(process.wait(timeout=30), flush=True)
+            print(process.wait(timeout=STOP_TIMEOUT_SECONDS), flush=True)
         except BaseException:
             stop_everything(process)
             raise

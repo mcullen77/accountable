@@ -1,0 +1,38 @@
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tools > :last-child {
+  margin-left: auto;
+}
+.search {
+  position: relative;
+  width: 280px;
+}
+.search svg {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  color: var(--soft);
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 38px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--page);
+}
+.search input::placeholder {
+  color: var(--soft);
+}
+@media (max-width: 1400px) {
+  /* A wide filter takes a line of its own, below the search box and the add button */
+  .tools > [aria-label='Stage'] {
+    order: 1;
+  }
+}
