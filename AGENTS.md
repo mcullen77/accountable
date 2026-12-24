@@ -27,4 +27,6 @@ Run `npm run check` from this folder before you call a piece of work done, and f
 
 It needs uv, gitleaks and Google Chrome. While you work, `npm run check:quick` runs the same without the end-to-end tests, and `npm run format` fixes the formatting.
 
+A lefthook pre-commit hook formats the staged files, then runs lint, types and gitleaks. Don't skip it with `--no-verify`.
+
 Fix the code, not the check: don't loosen a rule, turn one off for a line or lower the coverage without asking first.

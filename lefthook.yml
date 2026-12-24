@@ -1,0 +1,34 @@
+# The git pre-commit hook. npm install sets it up. It leaves out the tests so that commits stay quick.
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      group:
+        piped: true
+        jobs:
+          - name: prettier
+            glob: '*.{js,mjs,ts,tsx,css,html,json,yml,yaml}'
+            run: node node_modules/prettier/bin/prettier.cjs --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: '*.{py,pyi}'
+            run: uv run --frozen --no-sync ruff format --force-exclude {staged_files}
+            stage_fixed: true
+    - name: check
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: '*.{js,mjs,ts,tsx}'
+            run: node node_modules/eslint/bin/eslint.js --max-warnings 0 --no-warn-ignored {staged_files}
+          - name: ruff lint
+            glob: '*.{py,pyi}'
+            run: uv run --frozen --no-sync ruff check --force-exclude {staged_files}
+          - name: tsc frontend
+            run: node node_modules/@typescript/native/bin/tsc --noEmit --project frontend
+          - name: tsc e2e
+            run: node node_modules/@typescript/native/bin/tsc --noEmit --project e2e
+          - name: ty
+            run: uv run --frozen --no-sync ty check
+          - name: gitleaks
+            run: node scripts/staged-secrets.mjs

@@ -432,6 +432,14 @@ The tests use databases and ports of their own, and never touch `data/accountabl
 - **Types:** tsc for the frontend and the end-to-end tests, and ty for the backend. ESLint's TypeScript rules don't support TypeScript 7 yet, so the `typescript` package is version 6, for ESLint alone, and `@typescript/native` is version 7, which does the type checking.
 - **Secrets:** gitleaks scans the git history with no exceptions, then the files in the folder, except the git-ignored `.env` and the installed Python packages in `.venv`.
 
+Three hooks run without being asked:
+
+- **Before each commit:** lefthook (`lefthook.yml`) formats the staged files and stages the result, then lints them, checks the types of the whole project and scans the staged changes with gitleaks. It leaves out the tests. `npm install` sets it up.
+- **When Claude Code finishes a turn:** `npm run check:quick` runs, and a failure goes back to Claude Code to fix. This happens at most once a turn, so it can't loop forever.
+- **Before Claude Code edits `.env`:** the edit is blocked, and so is any shell command that names `.env`.
+
+The last two are in `scripts/agent-hooks/`, and `.claude/settings.json` turns them on.
+
 Passing tests isn't enough for a change to a screen: it is also checked by eye in a real browser.
 
 ## Open questions

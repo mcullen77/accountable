@@ -4,12 +4,16 @@ import path from 'node:path'
 import { ROOT, start } from './processes.mjs'
 
 const MS_PER_SECOND = 1000
+const GITLEAKS_OPTIONS = ['--no-banner', '--no-color', '--redact', '--verbose']
 
 /** One of the installed packages' programs, run with Node. */
 export const program = (...parts) => [process.execPath, path.join(ROOT, 'node_modules', ...parts)]
 
 /** A program from the Python packages. */
 export const python = (...parts) => ['uv', 'run', '--frozen', '--no-sync', ...parts]
+
+/** A gitleaks scan that shows what it finds, with the secret itself hidden. */
+export const gitleaks = (scan, ...options) => ['gitleaks', scan, ...GITLEAKS_OPTIONS, ...options]
 
 /** Type check the TypeScript in a folder. The package called typescript is version 6, which only ESLint uses. */
 export const typeCheck = (folder) => ({

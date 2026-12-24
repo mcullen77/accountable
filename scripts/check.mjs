@@ -1,10 +1,9 @@
 // npm run check: formatting, lint, types and secrets, then every test. Fails if any fails, but runs them all.
 // With --quick (npm run check:quick) it leaves out the end-to-end tests.
-import { hasGitleaks, hasUv, installMissing } from './install.mjs'
+import { installMissing } from './install.mjs'
+import { GITLEAKS, haveAll, UV } from './needs.mjs'
 import { runTests } from './run-tests.mjs'
-import { program, python, runSuite, summarize, typeCheck } from './suites.mjs'
-
-const GITLEAKS_OPTIONS = ['--no-banner', '--no-color', '--redact', '--verbose']
+import { gitleaks, program, python, runSuite, summarize, typeCheck } from './suites.mjs'
 
 const STATIC_CHECKS = [
   {
@@ -22,28 +21,16 @@ const STATIC_CHECKS = [
   { name: 'Types (ty)', commands: [{ command: python('ty', 'check') }] },
   {
     name: 'Secrets in the git history (gitleaks)',
-    commands: [{ command: ['gitleaks', 'git', ...GITLEAKS_OPTIONS, '.'] }],
+    commands: [{ command: gitleaks('git', '.') }],
   },
   {
     name: 'Secrets in the files (gitleaks)',
-    commands: [{ command: ['gitleaks', 'dir', ...GITLEAKS_OPTIONS, '--config', 'gitleaks-folder.toml', '.'] }],
-  },
-]
-
-const NEEDS = [
-  { isThere: hasUv, message: 'The checks need uv. See https://docs.astral.sh/uv/getting-started/installation/' },
-  {
-    isThere: hasGitleaks,
-    message:
-      'The checks need gitleaks. On Windows: winget install -e --id Gitleaks.Gitleaks. On a Mac: brew install gitleaks. ' +
-      'Otherwise see https://github.com/gitleaks/gitleaks#installing. Then open a new terminal.',
+    commands: [{ command: gitleaks('dir', '--config', 'gitleaks-folder.toml', '.') }],
   },
 ]
 
 async function main() {
-  const missing = NEEDS.filter(({ isThere }) => !isThere())
-  for (const { message } of missing) console.error(message)
-  if (missing.length > 0) return false
+  if (!haveAll([UV, GITLEAKS])) return false
   installMissing()
   const checks = await Promise.all(STATIC_CHECKS.map(runSuite))
   const tests = await runTests({ endToEnd: !process.argv.includes('--quick') })

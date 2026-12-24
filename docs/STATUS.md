@@ -36,6 +36,7 @@ Your data is in `data/accountable.db`. The tests never use it.
 - **Code and tests aligned with the standards:** no change to how the app looks or behaves. Functions take at most two parameters, long ones are split up, numbers have names, imports are in order, replaceable libraries sit behind one file each, and repeated tests are tables of cases. Each component has its own folder and styles, imports use the `@/` alias, API entry points only delegate, and high-level code is kept apart from detail.
 - **API documentation page:** Swagger UI at `/api/docs`, served from this computer so it works offline. It replaces FastAPI's own pages, which are still off.
 - **`npm run check` added:** Prettier, ESLint, ruff, tsc, ty, gitleaks and `npm test`, with unit test coverage of at least 80% and a complexity of at most 15. What it found is fixed with no rule turned off, and the frontend's screens now have unit tests as well as end-to-end tests. See Testing in `docs/spec.md`.
+- **Hooks added:** a lefthook pre-commit hook, and two for Claude Code: one runs `npm run check:quick` when it finishes a turn, the other blocks edits to `.env`. See Testing in `docs/spec.md`.
 
 Before the build, when the intent and plan were still in `docs/`:
 
