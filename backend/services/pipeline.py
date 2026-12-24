@@ -19,9 +19,7 @@ def totals(found: list[dict]) -> dict:
 def get_pipeline(conn: Connection, today: date) -> dict:
     """The board: open deals, and those closed in the last 90 days, each column in order."""
     rows = many(conn, deal_service.query().order_by(deals.c.position, deals.c.id))
-    shown = [
-        deal_service.with_expected(deal) for deal in rows if rules.on_board(deal["stage"], deal["close_date"], today)
-    ]
+    shown = [deal_service.with_expected(deal) for deal in rows if rules.on_board(deal, today)]
     columns = []
     for stage in rules.STAGE_IDS:
         column = [deal for deal in shown if deal["stage"] == stage]

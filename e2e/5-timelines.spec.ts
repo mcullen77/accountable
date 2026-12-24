@@ -104,7 +104,7 @@ test('A8: a follow-up added from the dashboard, for a deal and for a contact, li
   for (const message of ['Choose a deal or contact', 'Enter a description', 'Choose a follow-up date']) {
     await expect(dialog(page).getByText(message, { exact: true })).toBeVisible()
   }
-  await choose(page, 'Deal', 'Test bench upgrade')
+  await choose(page, { Deal: 'Test bench upgrade' })
   await dialog(page).getByText('Call', { exact: true }).click()
   await dialog(page).getByLabel('Description').fill('Ask about the delivery bay')
   await dialog(page).getByLabel('Follow-up date').fill('2026-12-23')
@@ -121,10 +121,10 @@ test('A8: a follow-up added from the dashboard, for a deal and for a contact, li
   // Changing to a contact lets go of the deal
   await openSection(page, 'Dashboard')
   await add.click()
-  await choose(page, 'Deal', 'Test bench upgrade')
+  await choose(page, { Deal: 'Test bench upgrade' })
   await dialog(page).getByText('Contact', { exact: true }).first().click()
   await expect(dialog(page).getByRole('combobox', { name: 'Contact' })).toHaveText('Choose a contact')
-  await choose(page, 'Contact', 'Priya Nair')
+  await choose(page, { Contact: 'Priya Nair' })
   await dialog(page).getByLabel('Description').fill('Wish them a happy new year')
   await dialog(page).getByLabel('Follow-up date').fill('2027-01-01')
   await save(page, 'Save follow-up')

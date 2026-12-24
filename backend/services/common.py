@@ -1,20 +1,45 @@
 """Small helpers shared by the services."""
 
-from sqlalchemy import Connection, Select, Table, select
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy import ColumnElement, Connection, Select, select
+from sqlalchemy import exists as any_row
 
 from backend.errors import NotFound
 
 
-def one(conn: Connection, query: Select, what: str) -> dict:
+@dataclass(frozen=True)
+class Writing:
+    """A transaction that changes data, and the time the change is made."""
+
+    conn: Connection
+    now: datetime
+
+
+@dataclass(frozen=True)
+class Edit:
+    """New values for a saved record."""
+
+    record_id: int
+    data: dict
+
+
+def first(conn: Connection, query: Select) -> dict | None:
     row = conn.execute(query).mappings().first()
-    if row is None:
+    return None if row is None else dict(row)
+
+
+def found(record: dict | None, what: str) -> dict:
+    """The record, or the error for one that has gone."""
+    if record is None:
         raise NotFound(f"That {what} no longer exists.")
-    return dict(row)
+    return record
 
 
 def many(conn: Connection, query: Select) -> list[dict]:
     return [dict(row) for row in conn.execute(query).mappings()]
 
 
-def exists(conn: Connection, table: Table, record_id: int) -> bool:
-    return conn.execute(select(table.c.id).where(table.c.id == record_id)).first() is not None
+def exists(conn: Connection, condition: ColumnElement[bool]) -> bool:
+    return bool(conn.scalar(select(any_row().where(condition))))

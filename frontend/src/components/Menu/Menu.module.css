@@ -1,0 +1,21 @@
+.menu {
+  z-index: 30;
+  min-width: 150px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-raised);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+.item[data-highlighted] {
+  background: var(--tint);
+  outline: none;
+}

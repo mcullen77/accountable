@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 WINDOWS = os.name == "nt"
+STOP_TIMEOUT_SECONDS = 30
 
 
 def press_ctrl_c(process: subprocess.Popen) -> None:
@@ -50,7 +51,7 @@ def main() -> None:
         try:
             sys.stdin.readline()
             press_ctrl_c(process)
-            print(process.wait(timeout=30), flush=True)
+            print(process.wait(timeout=STOP_TIMEOUT_SECONDS), flush=True)
         except BaseException:
             stop_everything(process)
             raise

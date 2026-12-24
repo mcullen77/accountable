@@ -1,72 +1,73 @@
-import { QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
-import { ApiError, api } from './client'
+// Everything the screens read from the API.
+import { useCallback, useEffect, useRef } from 'react'
+
+import { queryOptions, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
+
+import { api } from './client'
 import type {
   Activity,
-  ActivityInput,
   Contact,
   ContactDetail,
-  ContactInput,
   Dashboard,
   Deal,
   DealDetail,
-  DealInput,
   DeleteImpact,
   Meta,
   Organization,
   OrganizationDetail,
-  OrganizationInput,
   Pipeline,
   RecordKind,
   SearchResults,
 } from './types'
+
+/** Data that is loading, loaded or failed to load. */
+export type Loadable<T> = UseQueryResult<T>
 
 interface Rows {
   organizations: Organization
   contacts: Contact
   deals: Deal
 }
-interface Details {
+
+export interface Details {
   organizations: OrganizationDetail
   contacts: ContactDetail
   deals: DealDetail
 }
-interface Inputs {
-  organizations: OrganizationInput
-  contacts: ContactInput
-  deals: DealInput
-}
 
-export function makeQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: {
-        // The API is on this computer, so it works with no internet connection
-        networkMode: 'always',
-        retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.status >= 400),
-      },
-      mutations: { networkMode: 'always' },
-    },
-  })
-}
+const META_KEY = 'meta'
+const META_REFRESH_MS = 60_000
 
 const get = <T>(key: readonly unknown[], path: string) =>
   queryOptions({ queryKey: key, queryFn: ({ signal }) => api<T>(path, { signal }) })
 
-/** Rechecked every minute and when the window is used again, so the app notices midnight. */
-export const metaQuery = { ...get<Meta>(['meta'], '/meta'), refetchInterval: 60_000 }
-export const dashboardQuery = get<Dashboard>(['dashboard'], '/dashboard')
 export const pipelineQuery = get<Pipeline>(['pipeline'], '/pipeline')
-export const listQuery = <K extends RecordKind>(kind: K) => get<Rows[K][]>([kind], `/${kind}`)
-export const recordQuery = <K extends RecordKind>(kind: K, id: number) => get<Details[K]>([kind, id], `/${kind}/${id}`)
-export const timelineQuery = (kind: RecordKind, id: number) =>
-  get<Activity[]>([kind, id, 'timeline'], `/${kind}/${id}/timeline`)
-export const impactQuery = <K extends RecordKind>(kind: K, id: number) =>
-  get<DeleteImpact[K]>([kind, id, 'delete-impact'], `/${kind}/${id}/delete-impact`)
-export const searchQuery = (text: string) => get<SearchResults>(['search', text], `/search?q=${encodeURIComponent(text)}`)
+
+/** Rechecked every minute and when the window is used again, so the app notices midnight. */
+export const useLoadMeta = () => useQuery({ ...get<Meta>([META_KEY], '/meta'), refetchInterval: META_REFRESH_MS })
+export const useDashboard = () => useQuery(get<Dashboard>(['dashboard'], '/dashboard'))
+export const usePipeline = () => useQuery(pipelineQuery)
+export const useList = <K extends RecordKind>(kind: K) => useQuery(get<Rows[K][]>([kind], `/${kind}`))
+export const useRecord = <K extends RecordKind>(kind: K, id: number) =>
+  useQuery(get<Details[K]>([kind, id], `/${kind}/${id}`))
+export const useTimeline = (kind: RecordKind, id: number) =>
+  useQuery(get<Activity[]>([kind, id, 'timeline'], `/${kind}/${id}/timeline`))
+
+/** Never kept, so a delete always counts what is linked now. */
+export const useDeleteImpact = <K extends RecordKind>(kind: K, id: number) =>
+  useQuery({ ...get<DeleteImpact[K]>([kind, id, 'delete-impact'], `/${kind}/${id}/delete-impact`), gcTime: 0 })
+
+export const useSearch = (text: string) =>
+  useQuery({ ...get<SearchResults>(['search', text], `/search?q=${encodeURIComponent(text)}`), enabled: text !== '' })
+
+/** Asks for the board when it is needed, for a page that doesn't show it. */
+export function useFetchPipeline() {
+  const client = useQueryClient()
+  return useCallback(() => client.fetchQuery(pipelineQuery), [client])
+}
 
 export function useMeta(): Meta {
-  const { data } = useQuery(metaQuery)
+  const { data } = useLoadMeta()
   if (!data) throw new Error('useMeta needs the layout to have loaded the meta data')
   return data
 }
@@ -80,68 +81,8 @@ export function useRefreshAtMidnight(today: string | undefined) {
   const shown = useRef(today)
   useEffect(() => {
     if (shown.current && today && shown.current !== today) {
-      void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'meta' })
+      void client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== META_KEY })
     }
     shown.current = today
   }, [client, today])
-}
-
-/** After any change, everything on screen may be different: totals, counts and timelines. */
-export const refreshAfterChange = (client: QueryClient) => client.invalidateQueries()
-
-export function useSaveRecord<K extends RecordKind>(kind: K, id?: number) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (body: Inputs[K]) =>
-      api<Details[K]>(id === undefined ? `/${kind}` : `/${kind}/${id}`, { method: id === undefined ? 'POST' : 'PUT', body }),
-    onSuccess: () => void refreshAfterChange(client),
-  })
-}
-
-export function useDeleteRecord(kind: RecordKind, id: number) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: () => api<void>(`/${kind}/${id}`, { method: 'DELETE' }),
-    // Asking for the deleted record again would only give an error
-    onSuccess: () =>
-      void client.invalidateQueries({ predicate: ({ queryKey }) => !(queryKey[0] === kind && queryKey[1] === id) }),
-  })
-}
-
-export type ActivityOwner = { contact_id: number } | { deal_id: number }
-
-export function useSaveActivity(target: { id: number } | ActivityOwner) {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (body: ActivityInput) =>
-      'id' in target
-        ? api<Activity>(`/activities/${target.id}`, { method: 'PUT', body })
-        : api<Activity>('/activities', { method: 'POST', body: { ...body, ...target } }),
-    onSuccess: () => void refreshAfterChange(client),
-  })
-}
-
-export function useAddFollowUp() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (body: ActivityInput & ActivityOwner) => api<Activity>('/activities', { method: 'POST', body }),
-    onSuccess: () => void refreshAfterChange(client),
-  })
-}
-
-export function useDeleteActivity() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (id: number) => api<void>(`/activities/${id}`, { method: 'DELETE' }),
-    onSuccess: () => void refreshAfterChange(client),
-  })
-}
-
-export function useSetDone() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, done }: { id: number; done: boolean }) =>
-      api<Activity>(`/activities/${id}/done`, { method: 'POST', body: { done } }),
-    onSettled: () => refreshAfterChange(client),
-  })
 }

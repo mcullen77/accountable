@@ -1,197 +1,116 @@
-"""What the API accepts and returns."""
+"""What the API accepts and returns. The checks on each field are in fields.py."""
 
-import re
-from collections.abc import Callable
 from datetime import date, datetime
-from typing import Annotated, Any, Literal
+from typing import Literal
 
-from pydantic import BaseModel, BeforeValidator, Field
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict
 
-StageId = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
-Status = Literal["lead", "qualified", "customer"]
-LoggedKind = Literal["note", "call", "email"]
-
-MAX_ID = 2**63 - 1
-MAX_VALUE_CENTS = 1_000_000_000 * 100
-
-# The same pattern as Zod's email check, so the form and the API agree
-EMAIL = re.compile(
-    r"(?!\.)(?!.*\.\.)([A-Za-z0-9_'+\-.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}", re.ASCII
+from backend.fields import (
+    INDUSTRY_LENGTH,
+    JOB_TITLE_LENGTH,
+    LONG_TEXT_LENGTH,
+    LOST_REASON_LENGTH,
+    PHONE_LENGTH,
+    ContactStatus,
+    Description,
+    Email,
+    Kind,
+    Name,
+    OptionalDate,
+    OptionalId,
+    OptionalTime,
+    OrganizationId,
+    Probability,
+    Stage,
+    StageId,
+    Status,
+    ValueCents,
+    Website,
+    needed,
+    optional_text,
 )
-# http or https only, so a link can never run code
-WEBSITE = re.compile(r"https?://([^\W_]([\w-]*[^\W_])?\.)+[^\W\d_][\w-]*[^\W_](:\d{1,5})?([/?#]\S*)?", re.IGNORECASE)
-OTHER_SCHEME = re.compile(r"(?!https?://)([a-z][a-z0-9+-]*:(?!\d)|[a-z][a-z0-9+.-]*://)", re.IGNORECASE)
 
 
-def problem(message: str) -> PydanticCustomError:
-    return PydanticCustomError("field", "{message}", {"message": message})
+def example(body: dict) -> ConfigDict:
+    """What the API's documentation page fills in to try a request."""
+    return ConfigDict(json_schema_extra={"examples": [body]})
 
 
-def _text(maximum: int, required: str | None = None) -> BeforeValidator:
-    """Trim text and treat empty text as missing. "required" is the message when it is missing."""
+class Problem(BaseModel):
+    """Why a request was refused."""
 
-    def check(value: Any) -> str | None:
-        if value is not None and not isinstance(value, str):
-            raise problem("Enter text")
-        value = (value or "").strip()
-        if not value and required:
-            raise problem(required)
-        if len(value) > maximum:
-            raise problem(f"Use {maximum:,} characters or fewer")
-        return value or None
-
-    return BeforeValidator(check)
+    detail: str
 
 
-def _email(value: str | None) -> str | None:
-    if value is not None and not EMAIL.fullmatch(value):
-        raise problem("Enter a valid email, like sam@example.com")
-    return value
+class FieldProblems(Problem):
+    """Why a request was refused, with a message for each field that is wrong."""
 
-
-def _website(value: str | None) -> str | None:
-    if value is None:
-        return None
-    if not re.match(r"https?://", value, re.IGNORECASE) and not OTHER_SCHEME.match(value):
-        value = f"https://{value}"
-    if not WEBSITE.fullmatch(value):
-        raise problem("Enter a valid website, like example.com")
-    return value
-
-
-def _whole(low: int, high: int, missing: str | None, wrong: str, too_big: str | None = None) -> BeforeValidator:
-    def check(value: Any) -> int | None:
-        if value is None:
-            if missing:
-                raise problem(missing)
-            return None
-        if isinstance(value, bool) or not isinstance(value, int) or value < low:
-            raise problem(wrong)
-        if value > high:
-            raise problem(too_big or wrong)
-        return value
-
-    return BeforeValidator(check)
-
-
-def _whole_dollars(value: int) -> int:
-    if value % 100:
-        raise problem("Enter a whole number of dollars")
-    return value
-
-
-def _choice(options: tuple[str, ...], message: str) -> BeforeValidator:
-    def check(value: Any) -> str:
-        if value not in options:
-            raise problem(message)
-        return value
-
-    return BeforeValidator(check)
-
-
-def _parsed(parse: Callable[[str], Any], kind: type, message: str) -> BeforeValidator:
-    def check(value: Any) -> Any:
-        if value is None or type(value) is kind:
-            return value
-        try:
-            return parse(value)
-        except (TypeError, ValueError, OverflowError, OSError):
-            raise problem(message) from None
-
-    return BeforeValidator(check)
-
-
-def _date(value: str) -> date:
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-        raise ValueError
-    return date.fromisoformat(value)
-
-
-def _local_minute(value: str) -> datetime:
-    parsed = datetime.fromisoformat(value)
-    if parsed.tzinfo:
-        parsed = parsed.astimezone().replace(tzinfo=None)
-    return parsed.replace(second=0, microsecond=0)
-
-
-def _needed(default: Any = None) -> Any:
-    """A field whose own check says what is wrong when it is left out."""
-    return Field(default=default, validate_default=True)
-
-
-# BeforeValidators run from the last to the first
-def _optional_text(maximum: int):
-    return Annotated[str | None, _text(maximum)]
-
-
-Name = Annotated[str, _text(200, "Enter a name")]
-Email = Annotated[str | None, BeforeValidator(_email), _text(254)]
-Website = Annotated[str | None, BeforeValidator(_website), _text(500)]
-OptionalId = Annotated[int | None, _whole(1, MAX_ID, None, "Choose one from the list")]
-OrganizationId = Annotated[int, _whole(1, MAX_ID, "Choose an organization", "Choose an organization")]
-ValueCents = Annotated[
-    int,
-    BeforeValidator(_whole_dollars),
-    _whole(0, MAX_VALUE_CENTS, "Enter a value", "Enter a value of 0 or more", "Enter a value of $1 billion or less"),
-]
-Probability = Annotated[int | None, _whole(0, 100, None, "Enter a probability from 0 to 100")]
-Stage = Annotated[
-    StageId, _choice(("new", "qualified", "proposal", "negotiation", "won", "lost"), "Choose a stage")
-]
-OptionalDate = Annotated[date | None, _parsed(_date, date, "Enter a valid date")]
-OptionalTime = Annotated[datetime | None, _parsed(_local_minute, datetime, "Enter a valid date and time")]
+    errors: dict[str, str]
 
 
 class OrganizationIn(BaseModel):
-    name: Name = _needed()
+    model_config = example({"name": "Acme", "website": "acme.example", "industry": "Retail", "notes": "Met at the trade fair"})
+
+    name: Name = needed()
     website: Website = None
-    industry: _optional_text(100) = None
-    notes: _optional_text(5000) = None
+    industry: optional_text(INDUSTRY_LENGTH) = None
+    notes: optional_text(LONG_TEXT_LENGTH) = None
 
 
 class ContactIn(BaseModel):
-    name: Name = _needed()
+    model_config = example({"name": "Sam Patel", "email": "sam@acme.example", "job_title": "Buyer", "status": "lead"})
+
+    name: Name = needed()
     email: Email = None
-    phone: _optional_text(50) = None
-    job_title: _optional_text(200) = None
+    phone: optional_text(PHONE_LENGTH) = None
+    job_title: optional_text(JOB_TITLE_LENGTH) = None
     organization_id: OptionalId = None
-    status: Annotated[Status, _choice(("lead", "qualified", "customer"), "Choose a status")] = "lead"
+    status: ContactStatus = "lead"
 
 
 class DealIn(BaseModel):
     """Leaving out the probability or close date gives the stage's default, if the stage changes."""
 
-    name: Name = _needed()
-    organization_id: OrganizationId = _needed()
+    model_config = example({"name": "Spring order", "organization_id": 1, "value_cents": 1_250_000, "close_date": "2099-01-31"})
+
+    name: Name = needed()
+    organization_id: OrganizationId = needed()
     main_contact_id: OptionalId = None
     stage: Stage = "new"
-    value_cents: ValueCents = _needed()
+    value_cents: ValueCents = needed()
     probability: Probability = None
     close_date: OptionalDate = None
-    lost_reason: _optional_text(500) = None
+    lost_reason: optional_text(LOST_REASON_LENGTH) = None
 
 
 class MoveIn(BaseModel):
-    stage: Stage = _needed()
+    model_config = example({"stage": "proposal"})
+
+    stage: Stage = needed()
     before_deal_id: OptionalId = None
-    lost_reason: _optional_text(500) = None
+    lost_reason: optional_text(LOST_REASON_LENGTH) = None
 
 
 class ActivityChange(BaseModel):
-    kind: Annotated[LoggedKind, _choice(("note", "call", "email"), "Choose note, call or email")] = _needed()
-    description: Annotated[str, _text(5000, "Enter a description")] = _needed()
+    model_config = example({"kind": "call", "description": "Agreed the next steps"})
+
+    kind: Kind = needed()
+    description: Description = needed()
     occurred_at: OptionalTime = None
     follow_up_date: OptionalDate = None
     done: bool = False
 
 
 class ActivityIn(ActivityChange):
+    model_config = example({"kind": "call", "description": "Agreed the next steps", "contact_id": 1})
+
     contact_id: OptionalId = None
     deal_id: OptionalId = None
 
 
 class DoneIn(BaseModel):
+    model_config = example({"done": True})
+
     done: bool
 
 

@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test'
+
 import { type App, choose, columnText, detail, dialog, expect, openSection, row, save, test } from './fixtures'
 
 /** Search, sort, cancel a delete, then check changes survive a refresh and a restart. The same for all three tables. */
-async function useTable(page: Page, app: App, name: string, noun: string) {
+async function useTable({ page, app }: { page: Page; app: App }, { name, noun }: { name: string; noun: string }) {
   const search = page.getByRole('textbox', { name: `Search ${noun}s` })
   await search.fill(name.toUpperCase())
   await expect(page.getByText('1-1 of 1')).toBeVisible()
@@ -41,7 +42,7 @@ test('R1, R2, S4, D1: organizations', async ({ page, app }) => {
   await dialog(page).getByLabel('Industry').fill('Printing')
   await save(page, 'Save organization')
   await expect(page.getByText('Organization saved')).toBeVisible()
-  await useTable(page, app, 'Zebra Works', 'organization')
+  await useTable({ page, app }, { name: 'Zebra Works', noun: 'organization' })
 
   await page.getByRole('button', { name: 'Edit Zebra Works' }).click()
   await expect(dialog(page).getByLabel('Website')).toHaveValue('https://zebra.example')
@@ -61,9 +62,9 @@ test('R1, R2, S4, D1: contacts', async ({ page, app }) => {
   await page.getByRole('button', { name: 'New contact' }).click()
   await dialog(page).getByLabel('Name').fill('Zadie Young')
   await dialog(page).getByLabel('Email').fill('zadie@tidewater.example')
-  await choose(page, 'Organization', 'Tidewater Logistics')
+  await choose(page, { Organization: 'Tidewater Logistics' })
   await save(page, 'Save contact')
-  await useTable(page, app, 'Zadie Young', 'contact')
+  await useTable({ page, app }, { name: 'Zadie Young', noun: 'contact' })
 
   await page.getByRole('button', { name: 'Edit Zadie Young' }).click()
   await dialog(page).getByLabel('Status').selectOption('Qualified')
@@ -83,12 +84,12 @@ test('R1, R2, S4, D1: deals', async ({ page, app }) => {
   await page.goto('/deals')
   await page.getByRole('button', { name: 'New deal', exact: true }).click()
   await dialog(page).getByLabel('Name').fill('Zinc order')
-  await choose(page, 'Organization', 'Copperline Tools')
-  await choose(page, 'Main contact', 'Mei Tanaka')
+  await choose(page, { Organization: 'Copperline Tools' })
+  await choose(page, { 'Main contact': 'Mei Tanaka' })
   await dialog(page).getByLabel('Value in US dollars').fill('12,500')
   await expect(dialog(page).getByLabel('Close date')).toHaveValue('2027-01-21')
   await save(page, 'Save deal')
-  await useTable(page, app, 'Zinc order', 'deal')
+  await useTable({ page, app }, { name: 'Zinc order', noun: 'deal' })
 
   await page.getByRole('button', { name: 'Edit Zinc order' }).click()
   await dialog(page).getByLabel('Stage').selectOption('Proposal')
@@ -162,9 +163,9 @@ test("R6: the API's own messages also appear beside the field", async ({ page, a
   await page.goto('/contacts')
   await page.getByRole('button', { name: 'New contact' }).click()
   await dialog(page).getByLabel('Name').fill('Late Arrival')
-  await choose(page, 'Organization', 'Larkspur Books')
+  await choose(page, { Organization: 'Larkspur Books' })
   // Deleted in another window while this form was open
-  await app.send('DELETE', '/organizations/14')
+  await app.delete('/organizations/14')
   await dialog(page).getByRole('button', { name: 'Save contact' }).click()
   await expect(dialog(page).getByRole('combobox', { name: 'Organization' })).toHaveAccessibleDescription(
     'That organization no longer exists. Choose another',

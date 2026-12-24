@@ -10,6 +10,8 @@ You need [Node](https://nodejs.org) 24 or later and [uv](https://docs.astral.sh/
 | `npm run seed` | Puts the sample data back. It asks first and saves a backup in `data/backups/`. Add `-- --yes` to skip the question. |
 | `npm test` | Runs every test, in about two minutes, and fails if any test fails or a `test.only` is left in. This also needs Google Chrome. |
 
+While the app is running, http://localhost:5173/api/docs lists every API request and lets you try them. They change your real data.
+
 Your data is in `data/accountable.db`. The tests never use it.
 
 ## Not tested
@@ -27,6 +29,9 @@ Your data is in `data/accountable.db`. The tests never use it.
 - **Fixed after a review against `docs/REVIEW.md`:** a close date typed for a deal due today is no longer replaced when its stage changes; the backend only answers to `127.0.0.1` and `localhost`; FastAPI's `/docs` and `/redoc` pages, which load scripts from the internet, are off; pressing an item in a card's "Move to" menu can no longer drag the card; a time the computer can't convert gives a field message, not a server error.
 - **Date rules added:** activities can't be in the future, new follow-ups can't be in the past, and a close date must fit its stage: today or later while open, today or earlier once Won or Lost. Dates already saved never block an edit. See "Dates" in `docs/spec.md`.
 - **Docs reorganized for future changes:** `docs/spec.md` now describes the whole product and is the authority. Each change has a folder in `docs/changes/`, named after its branch, and the MVP's intent and plan moved to `docs/changes/mvp/`.
+- **Coding standards linked:** `AGENTS.md` points to `docs/STANDARDS.md`, and `docs/REVIEW.md` has a pass that checks each change against it. Breaking a standard is a nit.
+- **Code and tests aligned with the standards:** no change to how the app looks or behaves. Functions take at most two parameters, long ones are split up, numbers have names, imports are in order, replaceable libraries sit behind one file each, and repeated tests are tables of cases. Each component has its own folder and styles, imports use the `@/` alias, API entry points only delegate, and high-level code is kept apart from detail.
+- **API documentation page:** Swagger UI at `/api/docs`, served from this computer so it works offline. It replaces FastAPI's own pages, which are still off.
 
 Before the build, when the intent and plan were still in `docs/`:
 

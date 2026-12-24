@@ -3,8 +3,9 @@ from sqlalchemy import select
 
 from backend.errors import NotFound
 from backend.services import contacts, deals, organizations
+from backend.services.deals import Move
 from backend.tables import activities
-from backend.tests.conftest import NOW
+from backend.tests.conftest import now
 
 
 @pytest.fixture
@@ -13,7 +14,7 @@ def setting(conn, make):
     sam, kim = make.contact("Sam", organization), make.contact("Kim", organization)
     deal = make.deal("One", organization, main_contact_id=sam)
     other = make.deal("Two", organization, main_contact_id=sam)
-    deals.move_deal(conn, deal, "qualified", NOW)
+    deals.move_deal(now(conn), Move(deal, "qualified"))
     made = {"on_sam": make.activity(contact_id=sam), "on_kim": make.activity(contact_id=kim)}
     made |= {"on_deal": make.activity(deal_id=deal), "on_other": make.activity(deal_id=other)}
     return made | {"organization": organization, "sam": sam, "kim": kim, "deal": deal, "other": other}
@@ -56,7 +57,7 @@ def test_D4_deal(conn, setting):
         deals.get_deal(conn, setting["deal"])
 
 
-def test_D1_nothing_missing_can_be_deleted(conn):
-    for remove in (organizations.delete_organization, contacts.delete_contact, deals.delete_deal):
-        with pytest.raises(NotFound):
-            remove(conn, 999)
+@pytest.mark.parametrize("remove", [organizations.delete_organization, contacts.delete_contact, deals.delete_deal])
+def test_D1_nothing_missing_can_be_deleted(conn, remove):
+    with pytest.raises(NotFound):
+        remove(conn, 999)

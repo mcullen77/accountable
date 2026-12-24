@@ -8,7 +8,7 @@ from backend.tests.conftest import refuse_real_database
 
 def start():
     """Start the app as a new process would, with no connections left over."""
-    db._engine_for.cache_clear()
+    db.close()
     return TestClient(app, base_url="http://127.0.0.1")
 
 
@@ -23,7 +23,6 @@ def test_S4_changes_survive_a_restart(isolated):
     with start() as client:
         made = client.post("/api/organizations", json={"name": "Kept"}).json()["id"]
         client.delete("/api/deals/1")
-    db.reader().dispose()
     with start() as client:
         assert client.get(f"/api/organizations/{made}").json()["name"] == "Kept"
         assert client.get("/api/deals/1").status_code == 404
@@ -34,7 +33,6 @@ def test_S4_an_emptied_database_is_not_refilled(isolated):
         for kind in ("deals", "contacts", "organizations"):
             for record in client.get(f"/api/{kind}").json():
                 client.delete(f"/api/{kind}/{record['id']}")
-    db.reader().dispose()
     with start() as client:
         assert client.get("/api/meta").json()["counts"] == {
             "overdue_follow_ups": 0, "late_deals": 0, "deals": 0, "organizations": 0, "contacts": 0

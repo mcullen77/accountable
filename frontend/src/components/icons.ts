@@ -1,4 +1,28 @@
+// The icon library, used only through this file.
 import { createLucideIcon } from 'lucide-react'
+
+export {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronsUpDown,
+  CircleAlert,
+  Clock,
+  Ellipsis,
+  GripVertical,
+  LayoutDashboard,
+  type LucideIcon as Icon,
+  Mail,
+  Pencil,
+  Phone,
+  Plus,
+  Trash2,
+  TriangleAlert,
+  X,
+} from 'lucide-react'
+
+/** Sizes in pixels, by where the icon goes. */
+export const ICON_SIZE = { tiny: 12, badge: 13, note: 14, inline: 15, row: 16, button: 18 } as const
 
 const icon = (name: string, ...paths: string[]) => createLucideIcon(name, paths.map((d) => ['path', { d, key: d }]))
 

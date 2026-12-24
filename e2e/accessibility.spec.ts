@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+
 import { card } from './board'
 import { dialog, expect, row, test } from './fixtures'
 
@@ -74,6 +75,10 @@ const DIALOGS: Record<string, { path: string; open: (page: Page) => Promise<void
   },
 }
 
+// Forward enough to go round the longest dialog's controls, then some of the way back
+const TABS_FORWARD = 10
+const TABS_BACK = 4
+
 for (const [name, { path, open }] of Object.entries(DIALOGS)) {
   test(`L2, L3: ${name}`, async ({ page }) => {
     await page.goto(path)
@@ -83,8 +88,8 @@ for (const [name, { path, open }] of Object.entries(DIALOGS)) {
 
     // Focus stays inside, both ways, and goes back when it closes
     const inside = () => page.evaluate(() => Boolean(document.activeElement?.closest('[role=dialog]')))
-    for (let press = 0; press < 14; press++) {
-      await page.keyboard.press(press < 10 ? 'Tab' : 'Shift+Tab')
+    for (const key of [...Array(TABS_FORWARD).fill('Tab'), ...Array(TABS_BACK).fill('Shift+Tab')]) {
+      await page.keyboard.press(key)
       expect(await inside()).toBe(true)
     }
     await page.keyboard.press('Escape')

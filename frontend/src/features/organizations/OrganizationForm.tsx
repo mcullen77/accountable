@@ -1,28 +1,26 @@
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useQuery } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
-import type { z } from 'zod'
-import { listQuery, useSaveRecord } from '../../api/queries'
-import type { Organization } from '../../api/types'
-import { TextArea, TextField } from '../../components/Field'
-import { FormDialog } from '../../components/FormDialog'
-import { organizationSchema } from '../../lib/schemas'
+import { useSaveRecord } from '@/api/mutations'
+import { useList } from '@/api/queries'
+import type { Organization } from '@/api/types'
+import { useSchemaForm } from '@/lib/form'
+import { notify } from '@/lib/notify'
+import { organizationSchema } from '@/lib/schemas'
+import { TextArea, TextField } from '@/components/Form/Field'
+import { FormDialog } from '@/components/Form/FormDialog'
+
+const BLANK = { name: '', website: '', industry: '', notes: '' }
+
+const savedValues = ({ name, website, industry, notes }: Organization) => ({
+  name,
+  website: website ?? '',
+  industry: industry ?? '',
+  notes: notes ?? '',
+})
 
 export function OrganizationForm({ organization, onClose }: { organization?: Organization; onClose: () => void }) {
   const save = useSaveRecord('organizations', organization?.id)
-  const { data: organizations = [] } = useQuery(listQuery('organizations'))
+  const { data: organizations = [] } = useList('organizations')
   const industries = [...new Set(organizations.map(({ industry }) => industry))].filter((name) => name !== null).sort()
-  const form = useForm<z.input<typeof organizationSchema>, unknown, z.output<typeof organizationSchema>>({
-    resolver: zodResolver(organizationSchema),
-    mode: 'onTouched',
-    defaultValues: {
-      name: organization?.name ?? '',
-      website: organization?.website ?? '',
-      industry: organization?.industry ?? '',
-      notes: organization?.notes ?? '',
-    },
-  })
+  const form = useSchemaForm(organizationSchema, organization ? savedValues(organization) : BLANK)
   const { errors } = form.formState
   return (
     <FormDialog
@@ -31,7 +29,7 @@ export function OrganizationForm({ organization, onClose }: { organization?: Org
       form={form}
       onSave={async (values) => {
         await save.mutateAsync(values)
-        toast.success('Organization saved')
+        notify.success('Organization saved')
       }}
       onClose={onClose}
     >

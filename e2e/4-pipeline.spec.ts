@@ -8,12 +8,12 @@ test.beforeEach(async ({ page }) => {
 
 test('P1, P2, P8: dragging to another column changes the stage and probability, and it stays put', async ({ page }) => {
   const [first, ...rest] = (await cardsIn(page, 'negotiation')) as string[]
-  await drag(page, 'Meeting room screens', { card: rest[0], half: 'top' })
+  await drag(page, { card: 'Meeting room screens', to: { card: rest[0], half: 'top' } })
   const order = [first, 'Meeting room screens', ...rest]
-  await expectOrder(page, 'negotiation', order)
+  await expectOrder(page, { negotiation: order })
   await expect(page.getByText('Meeting room screens moved to Negotiation')).toBeVisible()
   await page.reload()
-  await expectOrder(page, 'negotiation', order)
+  await expectOrder(page, { negotiation: order })
   await openSection(page, 'Deals')
   await page.getByRole('textbox', { name: 'Search deals' }).fill('Meeting room')
   await expect(row(page, 'Meeting room screens')).toContainText('Negotiation')
@@ -22,13 +22,13 @@ test('P1, P2, P8: dragging to another column changes the stage and probability, 
 
 test('P8: reordering within a column survives a refresh, and adds no entry', async ({ page, app }) => {
   const [a, b, c, ...rest] = (await cardsIn(page, 'new')) as string[]
-  await drag(page, a, { card: b, half: 'bottom' })
-  await expectOrder(page, 'new', [b, a, c, ...rest])
-  await drag(page, c, { card: b, half: 'top' })
-  await expectOrder(page, 'new', [c, b, a, ...rest])
+  await drag(page, { card: a, to: { card: b, half: 'bottom' } })
+  await expectOrder(page, { new: [b, a, c, ...rest] })
+  await drag(page, { card: c, to: { card: b, half: 'top' } })
+  await expectOrder(page, { new: [c, b, a, ...rest] })
   await expect.poll(async () => (await app.get('/pipeline')).columns[0].deals[0].name).toBe(c)
   await page.reload()
-  await expectOrder(page, 'new', [c, b, a, ...rest])
+  await expectOrder(page, { new: [c, b, a, ...rest] })
   const { id } = (await app.get('/deals')).find(({ name }: { name: string }) => name === a)
   expect((await app.get(`/deals/${id}/timeline`)).filter(({ kind }: { kind: string }) => kind === 'stage_change')).toEqual([])
 })
@@ -42,7 +42,7 @@ test('P9: the totals change on the drop, before the save has finished', async ({
   })
   await expect(page.getByText('Expected revenue$654.9k')).toBeVisible()
   await expect(column(page, 'negotiation')).toContainText('$465.1k total')
-  await drag(page, 'Dispensary cabinets', { card: 'Hospital bed frames', half: 'top' })
+  await drag(page, { card: 'Dispensary cabinets', to: { card: 'Hospital bed frames', half: 'top' } })
   // 19,400 at 70%, up from 20%, adds 9,700 of expected revenue
   await expect(column(page, 'negotiation')).toContainText('$484.5k total')
   await expect(column(page, 'negotiation').getByRole('heading')).toHaveText('Negotiation7')
@@ -54,12 +54,12 @@ test('P9: the totals change on the drop, before the save has finished', async ({
 
 test('P3, P6, P14: Won sets the close date and makes the contact a customer', async ({ page, app }) => {
   const lead = (await app.get('/contacts')).find((contact: { status: string; organization_id: number | null }) => contact.status === 'lead' && contact.organization_id)
-  const deal = await app.send('POST', '/deals', {
+  const deal = await app.post('/deals', {
     name: 'Soon won', organization_id: lead.organization_id, main_contact_id: lead.id, value_cents: 100_000, close_date: '2027-03-01',
   })
   await page.reload()
   await expect(card(page, 'Soon won')).toBeVisible()
-  await drag(page, 'Soon won', { card: 'Data room setup', half: 'top' })
+  await drag(page, { card: 'Soon won', to: { card: 'Data room setup', half: 'top' } })
   await expect.poll(async () => (await cardsIn(page, 'won'))[0]).toBe('Soon won')
   await expect(card(page, 'Soon won')).toContainText('22 Dec 2026')
   await expect(page.getByText('Soon won moved to Won')).toBeVisible()
@@ -78,13 +78,13 @@ test('P3, P6, P14: Won sets the close date and makes the contact a customer', as
 
 test('P4, P5: Lost asks for a reason, and Cancel puts the card back', async ({ page, app }) => {
   const before = (await cardsIn(page, 'proposal')) as string[]
-  await drag(page, 'Freight yard lighting', { card: 'Loyalty scheme', half: 'top' })
+  await drag(page, { card: 'Freight yard lighting', to: { card: 'Loyalty scheme', half: 'top' } })
   await expect(dialog(page)).toContainText('Mark Freight yard lighting as lost?')
   await dialog(page).getByRole('button', { name: 'Cancel' }).click()
-  await expectOrder(page, 'proposal', before)
+  await expectOrder(page, { proposal: before })
   expect((await app.get('/pipeline')).columns[2].deals.map(({ name }: { name: string }) => name)).toEqual(before)
 
-  await drag(page, 'Freight yard lighting', { card: 'Loyalty scheme', half: 'top' })
+  await drag(page, { card: 'Freight yard lighting', to: { card: 'Loyalty scheme', half: 'top' } })
   await dialog(page).getByLabel('Reason').fill('Budget was cut')
   await save(page, 'Mark as lost')
   await expect.poll(async () => (await cardsIn(page, 'lost'))[0]).toBe('Freight yard lighting')
@@ -120,7 +120,7 @@ test('P10: a deal added in a column starts at that stage, at the top', async ({ 
   await expect(dialog(page).getByLabel('Stage')).toHaveValue('proposal')
   await expect(dialog(page).getByLabel('Probability of close')).toHaveValue('40')
   await dialog(page).getByLabel('Name').fill('Straight in')
-  await choose(page, 'Organization', 'Larkspur Books')
+  await choose(page, { Organization: 'Larkspur Books' })
   await dialog(page).getByLabel('Value in US dollars').fill('5000')
   await save(page, 'Save deal')
   await expect.poll(async () => (await cardsIn(page, 'proposal'))[0]).toBe('Straight in')
@@ -188,7 +188,7 @@ test('P13: pressing an item in the Move to menu never drags the card', async ({ 
   await page.mouse.up()
   await page.keyboard.press('Escape')
   await expect(item).toHaveCount(0)
-  await expectOrder(page, 'qualified', before as string[])
+  await expectOrder(page, { qualified: before as string[] })
 
   // A slightly shaky click still chooses the item
   const start = await press()
@@ -209,7 +209,7 @@ test('P13: picking up a card with the keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowDown')
   await expect(status).toHaveText(`${a} is in New, place 3 of ${start.length}.`)
   await page.keyboard.press('Space')
-  await expectOrder(page, 'new', [b, c, a, ...rest])
+  await expectOrder(page, { new: [b, c, a, ...rest] })
   await expect(grip).toBeFocused()
 
   // Escape puts it back
@@ -218,7 +218,7 @@ test('P13: picking up a card with the keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowRight')
   await expect(status).toContainText('Qualified')
   await page.keyboard.press('Escape')
-  await expectOrder(page, 'new', [b, c, a, ...rest])
+  await expectOrder(page, { new: [b, c, a, ...rest] })
   await expect(grip).toBeFocused()
 
   // Across two columns, then saved
@@ -235,9 +235,9 @@ test('P13: picking up a card with the keyboard', async ({ page }) => {
 })
 
 test('P13: the keyboard can move a card into an empty column, and to Lost', async ({ page, app }) => {
-  for (const deal of (await app.get('/pipeline')).columns[4].deals) await app.send('DELETE', `/deals/${deal.id}`)
+  for (const deal of (await app.get('/pipeline')).columns[4].deals) await app.delete(`/deals/${deal.id}`)
   await page.reload()
-  await expectOrder(page, 'won', [])
+  await expectOrder(page, { won: [] })
   // Won is also empty before the board loads, so wait for the cards themselves
   await expect(column(page, 'negotiation').getByRole('article')).not.toHaveCount(0)
   const [first] = (await cardsIn(page, 'negotiation')) as string[]
@@ -249,7 +249,7 @@ test('P13: the keyboard can move a card into an empty column, and to Lost', asyn
   await page.keyboard.press('ArrowRight')
   await expect(status).toContainText('Won, place 1 of 1')
   await page.keyboard.press('Space')
-  await expectOrder(page, 'won', [first])
+  await expectOrder(page, { won: [first] })
   await expect(page.getByText(`${first} moved to Won`)).toBeVisible()
 
   await expect(grip).toBeFocused()
@@ -259,26 +259,26 @@ test('P13: the keyboard can move a card into an empty column, and to Lost', asyn
   await page.keyboard.press('Space')
   await expect(dialog(page).getByLabel('Reason')).toBeFocused()
   await page.keyboard.press('Escape')
-  await expectOrder(page, 'won', [first])
+  await expectOrder(page, { won: [first] })
   await expect(grip).toBeFocused()
 })
 
 test('P8: dragging by mouse into an empty column', async ({ page, app }) => {
-  for (const deal of (await app.get('/pipeline')).columns[4].deals) await app.send('DELETE', `/deals/${deal.id}`)
+  for (const deal of (await app.get('/pipeline')).columns[4].deals) await app.delete(`/deals/${deal.id}`)
   await page.reload()
-  await expectOrder(page, 'won', [])
-  await drag(page, 'Hospital bed frames', { column: 'won' })
-  await expectOrder(page, 'won', ['Hospital bed frames'])
+  await expectOrder(page, { won: [] })
+  await drag(page, { card: 'Hospital bed frames', to: { column: 'won' } })
+  await expectOrder(page, { won: ['Hospital bed frames'] })
 })
 
 test('P1: a failed save puts the card back and says so', async ({ page, app }) => {
   app.expectError(/500 \(Internal Server Error\)/)
   await page.route('**/move', (route) => route.fulfill({ status: 500, json: { detail: 'The disk is full.' } }))
   const before = { new: await cardsIn(page, 'new'), proposal: await cardsIn(page, 'proposal') }
-  await drag(page, 'Meeting room screens', { card: 'Freight yard lighting', half: 'top' })
+  await drag(page, { card: 'Meeting room screens', to: { card: 'Freight yard lighting', half: 'top' } })
   await expect(page.getByText('Meeting room screens was not moved. The disk is full.')).toBeVisible()
-  await expectOrder(page, 'new', before.new as string[])
-  await expectOrder(page, 'proposal', before.proposal as string[])
+  await expectOrder(page, { new: before.new as string[] })
+  await expectOrder(page, { proposal: before.proposal as string[] })
 })
 
 test('P8: quick moves one after another all land', async ({ page, app }) => {

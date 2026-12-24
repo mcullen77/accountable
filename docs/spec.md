@@ -45,21 +45,24 @@ SQLite file: data/accountable.db
 ```
 
 - Both servers listen on `127.0.0.1` only. As there is no sign-in, the backend also refuses requests for any host name except `127.0.0.1` and `localhost`, so a website can't point its own name at this computer to read the data.
-- FastAPI's `/docs` and `/redoc` pages are off, because they load scripts from the internet.
+- The API's documentation is at `/api/docs`, on either port. It is Swagger UI, where each request can also be tried out, on the real data. Its files come from the `swagger-ui-dist` package on this computer, so it works offline. FastAPI's own `/docs` and `/redoc` pages stay off, because they load scripts from the internet.
 
 ### Backend (`backend/`)
 
 - **Calls go one way:** `routes/`, then `services/`, then `rules.py` and `tables.py`. Services and rules never import FastAPI or the routes. `services/deals.py` doesn't import the contacts or organizations services.
 - **Routes are thin.** Each opens one transaction, calls a service and returns the result. Services take the connection and the time as arguments, and never commit.
 - **`rules.py` holds the pure rules**, with no database and no clock.
-- **Services raise the errors in `errors.py`**, and `main.py` turns them into 404, 409 and 422 responses.
+- **`models.py` describes the API's requests and answers**, using the field types and checks in `fields.py`. `api_docs.py` serves the documentation page.
+- **Services raise the errors in `errors.py`**, and `error_responses.py` turns them into 404, 409 and 422 responses.
 - **Only `db.py` and `reset.py` know the database is SQLite.** Other code uses SQLAlchemy Core with no raw SQL. Foreign keys are on for every connection, and a transaction that writes takes the write lock at its start.
 - **Settings** are environment variables: `ACCOUNTABLE_DB` (the database file) and `ACCOUNTABLE_TODAY` (fixes today's date, for tests only). The dev script and the frontend also read `ACCOUNTABLE_API_PORT` and `ACCOUNTABLE_WEB_PORT`.
 
 ### Frontend (`frontend/src/`)
 
 - `api/` has the typed client and the TanStack Query hooks, `lib/` the formats, rules and form schemas, `components/` the shared parts, and `features/` one folder per section. Styling is CSS Modules plus `styles/tokens.css`.
+- Each component has a folder, with its styles and any components only it uses. Imports from another folder start with `@/`, which is `src/`.
 - All data comes from the JSON API. The frontend repeats the form checks and a few rules so that changes show at once, but the backend is the authority.
+- Libraries that might be replaced are used through one place: TanStack Query in `api/`, toasts in `lib/notify.tsx`, forms in `lib/form.ts` and `components/Form/ComboboxField.tsx`, and icons in `components/icons.ts`.
 - After any change, everything on screen is refreshed, so figures, counts and timelines always agree.
 
 ### Libraries
@@ -77,6 +80,7 @@ SQLite file: data/accountable.db
 | Icons | lucide-react, plus a few of our own in `components/icons.ts` |
 | Fonts | @fontsource packages |
 | Toasts | sonner |
+| API documentation page | Swagger UI |
 | Backend | FastAPI, Uvicorn, SQLAlchemy, Pydantic |
 | Tests | Vitest and Testing Library, pytest and httpx2, Playwright Test, @axe-core/playwright |
 
@@ -262,6 +266,7 @@ JSON under `/api`. Dates are `YYYY-MM-DD`, times are ISO 8601 local time and mon
 
 | Method and path | Purpose |
 |---|---|
+| `GET /api/docs`, `/api/openapi.json` | The documentation page, and the description of the API it reads |
 | `GET /api/meta` | Today's date, the stages, and the sidebar's counts |
 | `GET /api/dashboard` | Every dashboard figure |
 | `GET /api/pipeline` | The board's columns and cards in order, with column and board totals |
@@ -397,7 +402,7 @@ Stages have the same colour everywhere:
 
 ## Sample data
 
-`backend/seed.py` builds the same data every time for a given day, with every date relative to that day, so the app looks alive whenever it is reset:
+`backend/seed.py` builds the same data, from the lists in `backend/sample_data.py`, every time for a given day, with every date relative to that day, so the app looks alive whenever it is reset:
 
 - 25 organizations in 13 industries.
 - 80 contacts at every status, 10 of them leads with no organization.

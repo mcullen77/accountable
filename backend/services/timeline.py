@@ -2,7 +2,7 @@
 
 from sqlalchemy import Connection, Select, or_, select
 
-from backend.services.common import many, one
+from backend.services.common import first, found, many
 from backend.tables import activities, contacts, deals, organizations
 
 
@@ -22,19 +22,19 @@ def _newest_first(conn: Connection, *conditions, limit: int | None = None) -> li
 
 
 def of_deal(conn: Connection, deal_id: int) -> list[dict]:
-    one(conn, select(deals.c.id).where(deals.c.id == deal_id), "deal")
+    found(first(conn, select(deals.c.id).where(deals.c.id == deal_id)), "deal")
     return _newest_first(conn, activities.c.deal_id == deal_id)
 
 
 def of_contact(conn: Connection, contact_id: int) -> list[dict]:
     """Their own activities, and those of deals where they are the main contact now."""
-    one(conn, select(contacts.c.id).where(contacts.c.id == contact_id), "contact")
+    found(first(conn, select(contacts.c.id).where(contacts.c.id == contact_id)), "contact")
     return _newest_first(conn, or_(activities.c.contact_id == contact_id, deals.c.main_contact_id == contact_id))
 
 
 def of_organization(conn: Connection, organization_id: int) -> list[dict]:
     """Activities of the contacts and deals linked to the organization now, each once."""
-    one(conn, select(organizations.c.id).where(organizations.c.id == organization_id), "organization")
+    found(first(conn, select(organizations.c.id).where(organizations.c.id == organization_id)), "organization")
     return _newest_first(
         conn, or_(contacts.c.organization_id == organization_id, deals.c.organization_id == organization_id)
     )

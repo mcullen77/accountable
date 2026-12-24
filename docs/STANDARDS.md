@@ -1,0 +1,23 @@
+Please follow the following guidelines
+
+- Be thoughtful and careful about naming things so that code is expressive and easy to run
+- Don't comment out unused code, delete it
+- Favour short functions and methods with one purpose
+- Do not have method arguments exceeding two parameters, where more than 2 parameters is required then use an object or DTO
+- Make code readable so that only very short comments are needed, and mostly comment the why
+- Wrap third party libraries where it might be possible to replace them with another library i.e. have a facade we can use 
+- Clean abstractions with clear separation of concerns, but don't abstract before it's needed i.e. there are multiple different implementations 
+- Avoid brittle tests that are tied to implementation specifics
+- Where it makes sense please don't cram multiple types into one file. If the file is an API spec or similar it might make sense to keep them there
+- Don't use magic numbers, always use constants
+- Consider how imports affect bundle size
+- For API calls document with swagger how the API works and provide a test harness page
+- Keep imports organised - main core dependencies at the top, other packages / third party libraries next and the finally the project files. Ensure project files are grouped in a consistent manner across all files
+- Aim for low cyclomatic complexity (1 where possible, but where it doesn't make sense or is over abstraction please comment the code)
+- Make use of it.each or similar for tests rather than having individual tests where just the inputs and outputs vary
+- Ensure that asynchronous tests are repeatable and don't fall over on re-runs due to timing or race conditions
+- Group component files into folders - to include any styles specific for those components or any child components specific to those components 
+- Avoid code that works at different levels of abstraction - try to write code in a way that you can drill into specific aspects of a story to get further information, so that code is readable by the person and they can drill in for specifics. We don't want low level detail mixing with high level details
+- Keep API entry point code small and delegate to services where it makes sense
+- Prefer using aliases for front end imports rather than relative paths where we have to drill several levels up
+- 

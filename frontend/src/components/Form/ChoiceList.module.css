@@ -1,0 +1,28 @@
+.filter {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--page);
+}
+.options {
+  max-height: 230px;
+  margin-top: 6px;
+  overflow: auto;
+}
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.option[data-selected='true'] {
+  background: var(--tint);
+}
+.none {
+  padding: 10px;
+  color: var(--soft);
+}

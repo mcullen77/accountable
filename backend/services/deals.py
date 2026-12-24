@@ -1,13 +1,35 @@
 """Deals, and move_deal: the only code that changes a stage."""
 
+from dataclasses import dataclass
 from datetime import date, datetime
 
 from sqlalchemy import Connection, Select, delete, func, insert, select, update
 
 from backend import rules
 from backend.errors import FieldError
-from backend.services.common import exists, many, one
+from backend.services.common import Edit, Writing, exists, first, found, many
 from backend.tables import activities, contacts, deals, organizations
+
+# Saved just as they are typed. The rest of the form depends on the stage.
+FORM_FIELDS = ("name", "organization_id", "main_contact_id", "value_cents")
+
+
+@dataclass(frozen=True)
+class Move:
+    """Where to put a deal: above before_deal_id, at the top, or otherwise at the bottom."""
+
+    deal_id: int
+    to_stage: str
+    before_deal_id: int | None = None
+    at_top: bool = False
+    lost_reason: str | None = None
+
+
+@dataclass(frozen=True)
+class StageChange:
+    deal: dict
+    to_stage: str
+    lost_reason: str | None
 
 
 def query() -> Select:
@@ -23,12 +45,12 @@ def with_expected(deal: dict) -> dict:
 
 
 def list_deals(conn: Connection, *conditions) -> list[dict]:
-    found = many(conn, query().where(*conditions).order_by(deals.c.close_date, deals.c.id))
-    return [with_expected(deal) for deal in found]
+    rows = many(conn, query().where(*conditions).order_by(deals.c.close_date, deals.c.id))
+    return [with_expected(deal) for deal in rows]
 
 
 def get_deal(conn: Connection, deal_id: int) -> dict:
-    deal = with_expected(one(conn, query().where(deals.c.id == deal_id), "deal"))
+    deal = with_expected(found(first(conn, query().where(deals.c.id == deal_id)), "deal"))
     return deal | {"lost_reason": _lost_reason(conn, deal)}
 
 
@@ -44,18 +66,24 @@ def _lost_reason(conn: Connection, deal: dict) -> str | None:
     )
 
 
-def create_deal(conn: Connection, data: dict, now: datetime) -> dict:
-    stage = data["stage"]
-    _check_links(conn, data["organization_id"], data["main_contact_id"])
-    probability = data["probability"]
+def create_deal(work: Writing, data: dict) -> dict:
+    """Add a deal at the top of its stage."""
+    _check_links(work.conn, data)
+    values = _new_deal(data, work.now)
+    column = _column(work.conn, data["stage"])
+    deal_id = work.conn.execute(insert(deals).values(values)).inserted_primary_key[0]
+    _renumber(work.conn, [deal_id, *column])
+    if data["stage"] == "won":
+        _make_customer(work, data["main_contact_id"])
+    return get_deal(work.conn, deal_id)
+
+
+def _new_deal(data: dict, now: datetime) -> dict:
+    """The form's values, with the stage's defaults for those left out."""
+    stage, probability = data["stage"], data["probability"]
     close_date = data["close_date"] or _default_close_date(stage, now.date())
-    _check_close_date(stage, close_date, now.date())
-    values = {
-        "name": data["name"],
-        "organization_id": data["organization_id"],
-        "main_contact_id": data["main_contact_id"],
-        "stage": stage,
-        "value_cents": data["value_cents"],
+    _check_close_date({"stage": stage, "close_date": close_date}, now.date())
+    return {name: data[name] for name in (*FORM_FIELDS, "stage")} | {
         "probability": rules.usual_probability(stage) if probability is None else probability,
         "close_date": close_date,
         "position": 0,
@@ -63,110 +91,85 @@ def create_deal(conn: Connection, data: dict, now: datetime) -> dict:
         "created_at": now,
         "updated_at": now,
     }
-    column = _column(conn, stage)
-    deal_id = conn.execute(insert(deals).values(values)).inserted_primary_key[0]
-    _renumber(conn, [deal_id, *column])
-    if stage == "won":
-        _make_customer(conn, data["main_contact_id"], now)
-    return get_deal(conn, deal_id)
 
 
-def update_deal(conn: Connection, deal_id: int, data: dict, now: datetime) -> dict:
+def update_deal(work: Writing, edit: Edit) -> dict:
     """Save the edit form. Values typed in the same save as a stage change win over the stage's defaults."""
-    before = one(conn, select(deals).where(deals.c.id == deal_id), "deal")
-    organization_id, main_contact_id = data["organization_id"], data["main_contact_id"]
-    if organization_id != before["organization_id"] and main_contact_id == before["main_contact_id"]:
-        main_contact_id = None
-    _check_links(conn, organization_id, main_contact_id)
+    before = _saved(work.conn, edit.record_id)
+    data = edit.data | {"main_contact_id": _main_contact_after(edit.data, before)}
+    _check_links(work.conn, data)
+    if _close_date_needs_check(data, before):
+        _check_close_date(data, work.now.date())
 
-    stage_changes = data["stage"] != before["stage"]
-    if data["close_date"] is None and not stage_changes:
-        raise FieldError("close_date", "Choose a close date")
-    # A saved date is left alone, so a late deal can be edited or reopened. One that closes now is always checked.
-    closes_now = stage_changes and not rules.is_open(data["stage"])
-    if data["close_date"] and (closes_now or data["close_date"] != before["close_date"]):
-        _check_close_date(data["stage"], data["close_date"], now.date())
-
-    conn.execute(
-        update(deals)
-        .where(deals.c.id == deal_id)
-        .values(
-            name=data["name"],
-            organization_id=organization_id,
-            main_contact_id=main_contact_id,
-            value_cents=data["value_cents"],
-            updated_at=now,
-        )
-    )
-    if stage_changes:
-        move_deal(conn, deal_id, data["stage"], now, at_top=True, lost_reason=data["lost_reason"])
-    typed = {key: data[key] for key in ("probability", "close_date") if data[key] is not None}
+    _set(work.conn, Edit(edit.record_id, {name: data[name] for name in FORM_FIELDS} | {"updated_at": work.now}))
+    if data["stage"] != before["stage"]:
+        move_deal(work, Move(edit.record_id, data["stage"], at_top=True, lost_reason=data["lost_reason"]))
+    typed = {name: data[name] for name in ("probability", "close_date") if data[name] is not None}
     if typed:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(typed))
-    return get_deal(conn, deal_id)
+        _set(work.conn, Edit(edit.record_id, typed))
+    return get_deal(work.conn, edit.record_id)
 
 
-def move_deal(
-    conn: Connection,
-    deal_id: int,
-    to_stage: str,
-    now: datetime,
-    *,
-    before_deal_id: int | None = None,
-    at_top: bool = False,
-    lost_reason: str | None = None,
-) -> dict:
-    """Place a deal in a column: above before_deal_id, at the top, or otherwise at the bottom.
+def _set(conn: Connection, edit: Edit) -> None:
+    conn.execute(update(deals).where(deals.c.id == edit.record_id).values(edit.data))
 
-    Changing the stage also records the change and applies the new stage's rules.
-    """
-    deal = one(conn, select(deals).where(deals.c.id == deal_id), "deal")
-    column = [other for other in _column(conn, to_stage) if other != deal_id]
-    if at_top:
-        place = 0
-    elif before_deal_id is None:
-        place = len(column)
-    elif before_deal_id in column:
-        place = column.index(before_deal_id)
-    else:
+
+def move_deal(work: Writing, move: Move) -> dict:
+    """Place a deal in a column. Changing the stage also records the change and applies the new stage's rules."""
+    deal = _saved(work.conn, move.deal_id)
+    column = [other for other in _column(work.conn, move.to_stage) if other != move.deal_id]
+    place = _place_in(column, move)
+    if move.to_stage != deal["stage"]:
+        _change_stage(work, StageChange(deal, move.to_stage, move.lost_reason))
+        _renumber(work.conn, _column(work.conn, deal["stage"]))
+    _renumber(work.conn, [*column[:place], move.deal_id, *column[place:]])
+    return get_deal(work.conn, move.deal_id)
+
+
+def _place_in(column: list[int], move: Move) -> int:
+    if move.at_top:
+        return 0
+    if move.before_deal_id is None:
+        return len(column)
+    if move.before_deal_id not in column:
         raise FieldError("before_deal_id", "That deal is no longer in this column")
-
-    if to_stage != deal["stage"]:
-        _change_stage(conn, deal, to_stage, now, lost_reason)
-        _renumber(conn, _column(conn, deal["stage"]))
-    _renumber(conn, [*column[:place], deal_id, *column[place:]])
-    return get_deal(conn, deal_id)
+    return column.index(move.before_deal_id)
 
 
-def _change_stage(conn: Connection, deal: dict, to_stage: str, now: datetime, lost_reason: str | None) -> None:
-    conn.execute(
-        insert(activities).values(
-            kind="stage_change",
-            deal_id=deal["id"],
-            occurred_at=now,
-            done=False,
-            from_stage=deal["stage"],
-            to_stage=to_stage,
-            lost_reason=lost_reason if to_stage == "lost" else None,
-            created_at=now,
-            updated_at=now,
-        )
-    )
+def _change_stage(work: Writing, change: StageChange) -> None:
+    deal, to_stage = change.deal, change.to_stage
+    _record_change(work, change)
     values = {
         "stage": to_stage,
         "probability": rules.usual_probability(to_stage),
         "furthest_stage": rules.furthest_after_move(deal["furthest_stage"], to_stage),
-        "updated_at": now,
+        "updated_at": work.now,
     }
     if not rules.is_open(to_stage):
-        values["close_date"] = now.date()
-    conn.execute(update(deals).where(deals.c.id == deal["id"]).values(values))
+        values["close_date"] = work.now.date()
+    _set(work.conn, Edit(deal["id"], values))
     if to_stage == "won":
-        _make_customer(conn, deal["main_contact_id"], now)
+        _make_customer(work, deal["main_contact_id"])
+
+
+def _record_change(work: Writing, change: StageChange) -> None:
+    work.conn.execute(
+        insert(activities).values(
+            kind="stage_change",
+            deal_id=change.deal["id"],
+            occurred_at=work.now,
+            done=False,
+            from_stage=change.deal["stage"],
+            to_stage=change.to_stage,
+            lost_reason=change.lost_reason if change.to_stage == "lost" else None,
+            created_at=work.now,
+            updated_at=work.now,
+        )
+    )
 
 
 def delete_impact(conn: Connection, deal_id: int) -> dict:
-    one(conn, select(deals.c.id).where(deals.c.id == deal_id), "deal")
+    _saved(conn, deal_id)
     kinds = conn.scalars(select(activities.c.kind).where(activities.c.deal_id == deal_id)).all()
     changes = kinds.count("stage_change")
     return {"activities": len(kinds) - changes, "stage_changes": changes}
@@ -174,7 +177,7 @@ def delete_impact(conn: Connection, deal_id: int) -> dict:
 
 def delete_deal(conn: Connection, deal_id: int) -> None:
     """Delete a deal. The database deletes its activities with it."""
-    one(conn, select(deals.c.id).where(deals.c.id == deal_id), "deal")
+    _saved(conn, deal_id)
     conn.execute(delete(deals).where(deals.c.id == deal_id))
 
 
@@ -186,36 +189,60 @@ def clear_main_contacts_at(conn: Connection, organization_id: int) -> None:
     conn.execute(update(deals).where(deals.c.organization_id == organization_id).values(main_contact_id=None))
 
 
+def _saved(conn: Connection, deal_id: int) -> dict:
+    return found(first(conn, select(deals).where(deals.c.id == deal_id)), "deal")
+
+
+def _main_contact_after(data: dict, before: dict) -> int | None:
+    """Moving a deal to another organization clears its old main contact."""
+    moves = data["organization_id"] != before["organization_id"]
+    same_contact = data["main_contact_id"] == before["main_contact_id"]
+    return None if moves and same_contact else data["main_contact_id"]
+
+
+def _close_date_needs_check(data: dict, before: dict) -> bool:
+    """A saved date is left alone, so a late deal can be edited or reopened. One that closes now is always checked."""
+    stage_changes = data["stage"] != before["stage"]
+    if data["close_date"] is None:
+        if not stage_changes:
+            raise FieldError("close_date", "Choose a close date")
+        return False
+    closes_now = stage_changes and not rules.is_open(data["stage"])
+    return closes_now or data["close_date"] != before["close_date"]
+
+
 def _default_close_date(stage: str, today: date) -> date:
     if rules.is_open(stage):
         raise FieldError("close_date", "Choose a close date")
     return today
 
 
-def _check_close_date(stage: str, close_date: date, today: date) -> None:
+def _check_close_date(deal: rules.Closing, today: date) -> None:
     """An open deal's date is when it should close, and a Won or Lost deal's is when it did."""
-    if rules.is_open(stage) and close_date < today:
+    is_open = rules.is_open(deal["stage"])
+    if is_open and deal["close_date"] < today:
         raise FieldError("close_date", "Choose today or later while the deal is open")
-    if not rules.is_open(stage) and close_date > today:
+    if not is_open and deal["close_date"] > today:
         raise FieldError("close_date", "Choose today or earlier for a deal that is won or lost")
 
 
-def _check_links(conn: Connection, organization_id: int, main_contact_id: int | None) -> None:
-    if not exists(conn, organizations, organization_id):
+def _check_links(conn: Connection, data: dict) -> None:
+    organization_id, main_contact_id = data["organization_id"], data["main_contact_id"]
+    if not exists(conn, organizations.c.id == organization_id):
         raise FieldError("organization_id", "That organization no longer exists. Choose another")
     if main_contact_id is None:
         return
-    works_at = conn.execute(select(contacts.c.organization_id).where(contacts.c.id == main_contact_id)).first()
-    if works_at is None or works_at.organization_id != organization_id:
+    works_there = (contacts.c.id == main_contact_id) & (contacts.c.organization_id == organization_id)
+    if not exists(conn, works_there):
         raise FieldError("main_contact_id", "Choose a contact who belongs to this organization")
 
 
-def _make_customer(conn: Connection, contact_id: int | None, now: datetime) -> None:
+def _make_customer(work: Writing, contact_id: int | None) -> None:
     if contact_id is not None:
-        conn.execute(
+        work.conn.execute(
             update(contacts)
             .where(contacts.c.id == contact_id, contacts.c.status != "customer")
-            .values(status="customer", updated_at=now)
+            .values(status="customer", updated_at=work.now)
         )
 
 
@@ -228,7 +255,7 @@ def _renumber(conn: Connection, column: list[int]) -> None:
     current = dict(conn.execute(select(deals.c.id, deals.c.position).where(deals.c.id.in_(column))).all())
     for position, deal_id in enumerate(column):
         if current[deal_id] != position:
-            conn.execute(update(deals).where(deals.c.id == deal_id).values(position=position))
+            _set(conn, Edit(deal_id, {"position": position}))
 
 
 def count_deals(conn: Connection) -> int:

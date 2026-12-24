@@ -1,7 +1,8 @@
 import { Route, Routes } from 'react-router'
-import { Layout } from './components/Layout'
-import { Page } from './components/Page'
-import { Empty } from './components/States'
+
+import { Layout } from './components/Layout/Layout'
+import { Page } from './components/Page/Page'
+import { Empty } from './components/States/States'
 import { ContactPage } from './features/contacts/ContactPage'
 import { ContactsPage } from './features/contacts/ContactsPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'

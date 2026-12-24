@@ -1,0 +1,17 @@
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.linked li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+.linked li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,27 +1,16 @@
-import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { listQuery } from '../../api/queries'
-import type { Contact, ContactStatus } from '../../api/types'
-import { StatusBadge } from '../../components/Badges'
-import { Button } from '../../components/Button'
-import { DataTable, type TableColumn } from '../../components/DataTable'
-import { DeleteRecordDialog } from '../../components/DeleteRecordDialog'
-import { FilterBar } from '../../components/FilterBar'
-import { Page } from '../../components/Page'
-import { OrganizationLink, RecordLink } from '../../components/RecordLink'
-import { RowActions } from '../../components/RowActions'
-import { Loaded } from '../../components/States'
-import { STATUS_NAMES } from '../../lib/rules'
-import { ContactForm } from './ContactForm'
 
-const COLUMNS: TableColumn<Contact>[] = [
-  { id: 'name', name: 'Name', value: (row) => row.name, text: (row) => row.name, cell: (row) => <RecordLink kind="contacts" id={row.id} name={row.name} /> },
-  { id: 'organization', name: 'Organization', value: (row) => row.organization_name, text: (row) => row.organization_name ?? 'No organization', cell: (row) => <OrganizationLink record={row} /> },
-  { id: 'job', name: 'Job title', value: (row) => row.job_title, text: (row) => row.job_title, cell: (row) => row.job_title },
-  { id: 'email', name: 'Email', value: (row) => row.email, text: (row) => row.email, cell: (row) => row.email },
-  { id: 'phone', name: 'Phone', value: (row) => row.phone, text: (row) => row.phone, cell: (row) => row.phone },
-  { id: 'status', name: 'Status', value: (row) => ['lead', 'qualified', 'customer'].indexOf(row.status), text: (row) => STATUS_NAMES[row.status], cell: (row) => <StatusBadge status={row.status} /> },
-]
+import { useList } from '@/api/queries'
+import type { Contact, ContactStatus } from '@/api/types'
+import { Button } from '@/components/Button/Button'
+import { DataTable } from '@/components/DataTable/DataTable'
+import { RowActions } from '@/components/DataTable/RowActions'
+import { DeleteRecordDialog } from '@/components/DeleteRecordDialog/DeleteRecordDialog'
+import { FilterBar } from '@/components/FilterBar/FilterBar'
+import { Page } from '@/components/Page/Page'
+import { Loaded } from '@/components/States/States'
+import { CONTACT_COLUMNS } from './contactColumns'
+import { ContactForm } from './ContactForm'
 
 const FILTERS: [ContactStatus | null, string][] = [
   [null, 'All'],
@@ -31,7 +20,7 @@ const FILTERS: [ContactStatus | null, string][] = [
 ]
 
 export function ContactsPage() {
-  const query = useQuery(listQuery('contacts'))
+  const query = useList('contacts')
   const [status, setStatus] = useState<ContactStatus | null>(null)
   const [editing, setEditing] = useState<Contact | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Contact | null>(null)
@@ -45,7 +34,7 @@ export function ContactsPage() {
             key={status}
             noun="contacts"
             rows={shown}
-            columns={COLUMNS}
+            columns={CONTACT_COLUMNS}
             sortBy={{ id: 'name', desc: false }}
             filter={
               <FilterBar

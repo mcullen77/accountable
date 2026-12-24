@@ -1,5 +1,5 @@
-import type { Contact, Deal, Meta, Organization, Pipeline, StageId } from '../api/types'
-import { STAGE_IDS, STAGE_NAMES, totalsOf } from '../lib/rules'
+import type { Contact, Deal, Meta, Organization, Pipeline } from '@/api/types'
+import { STAGE_IDS, STAGE_NAMES, totalsOf } from '@/lib/rules'
 
 export const TODAY = '2026-12-22'
 
@@ -16,7 +16,8 @@ export const META: Meta = {
   counts: { overdue_follow_ups: 0, late_deals: 0, deals: 2, organizations: 2, contacts: 2 },
 }
 
-export function deal(id: number, stage: StageId = 'new', values: Partial<Deal> = {}): Deal {
+export function deal(id: number, values: Partial<Deal> = {}): Deal {
+  const stage = values.stage ?? 'new'
   const probability = values.probability ?? PROBABILITIES[STAGE_IDS.indexOf(stage)]
   const value_cents = values.value_cents ?? 100_000
   return {
@@ -57,14 +58,15 @@ export const organization = (id: number, name: string): Organization => ({
   open_value_cents: 0,
 })
 
-export const contact = (id: number, name: string, organization_id: number | null): Contact => ({
+export const contact = (id: number, values: Partial<Contact> = {}): Contact => ({
   id,
-  name,
+  name: `Contact ${id}`,
   email: null,
   phone: null,
   job_title: null,
-  organization_id,
+  organization_id: null,
   organization_name: null,
   status: 'lead',
   main_deal_count: 0,
+  ...values,
 })

@@ -1,9 +1,11 @@
-import { QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
+
+import { render } from '@testing-library/react'
 import { vi } from 'vitest'
-import { makeQueryClient, metaQuery } from '../api/queries'
+
+import { useLoadMeta } from '@/api/queries'
+import { QueryProvider } from '@/api/QueryProvider'
 
 export interface Request {
   method: string
@@ -26,14 +28,14 @@ export function fakeApi(answers: Record<string, unknown>) {
 
 /** Like the layout, waits for the meta data before showing anything. */
 function Ready({ children }: { children: ReactNode }) {
-  return useQuery(metaQuery).data ? children : null
+  return useLoadMeta().data ? children : null
 }
 
 export const renderApp = (children: ReactNode) =>
   render(
-    <QueryClientProvider client={makeQueryClient()}>
+    <QueryProvider>
       <MemoryRouter>
         <Ready>{children}</Ready>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryProvider>,
   )

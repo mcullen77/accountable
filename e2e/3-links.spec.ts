@@ -1,4 +1,4 @@
-import { choose, detail, dialog, expect, row, save, test, timeline } from './fixtures'
+import { choose, columnText, detail, dialog, expect, row, save, test, timeline } from './fixtures'
 
 test('R4: contacts can be filtered by status', async ({ page, app }) => {
   const contacts: { status: string }[] = await app.get('/contacts')
@@ -13,7 +13,7 @@ test('R4: contacts can be filtered by status', async ({ page, app }) => {
     await filter.click()
     await expect(filter).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByText(new RegExp(`^1-\\d+ of ${count}$`))).toBeVisible()
-    const shown = await page.locator('tbody tr td:nth-child(6)').allInnerTexts()
+    const shown = await columnText(page, 'Status')
     expect(new Set(shown)).toEqual(new Set([label]))
   }
   await page.getByRole('button', { name: 'All 80' }).click()
@@ -31,7 +31,7 @@ test('R4: deals can be filtered by stage, and a refresh keeps it', async ({ page
     const count = deals.filter((deal) => deal.stage === stage).length
     await page.getByRole('button', { name: `${name} ${count}`, exact: true }).click()
     await expect(page.getByText(`1-${count} of ${count}`)).toBeVisible()
-    expect(new Set(await page.locator('tbody tr td:nth-child(4)').allInnerTexts())).toEqual(new Set([name]))
+    expect(new Set(await columnText(page, 'Stage'))).toEqual(new Set([name]))
   }
   await page.reload()
   await expect(page.getByRole('group', { name: 'Stage' }).locator('[aria-pressed=true]')).toContainText('Lost')
@@ -76,7 +76,7 @@ test('R10: moving a contact warns, then clears them from their deals', async ({ 
   await page.goto('/contacts/3')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elena Marsh')
   await page.getByRole('main').getByRole('button', { name: 'Edit', exact: true }).click()
-  await choose(page, 'Organization', 'Redfern Freight')
+  await choose(page, { Organization: 'Redfern Freight' })
   const { deals } = await app.get('/contacts/3/delete-impact')
   await expect(dialog(page)).toContainText(
     `Elena Marsh is the main contact on ${deals} deals with Tidewater Logistics. Changing the organization will remove them from those deals.`,
@@ -88,14 +88,14 @@ test('R10: moving a contact warns, then clears them from their deals', async ({ 
 })
 
 test("R8: a deal whose organization was deleted says so, and needs one before it saves", async ({ page, app }) => {
-  await app.send('DELETE', '/organizations/3')
+  await app.delete('/organizations/3')
   await page.goto('/deals')
   await page.getByRole('textbox', { name: 'Search deals' }).fill('Fleet telematics')
   await expect(row(page, 'Fleet telematics phase 2')).toContainText('No organization')
   await page.getByRole('button', { name: 'Edit Fleet telematics phase 2' }).click()
   await dialog(page).getByRole('button', { name: 'Save deal' }).click()
   await expect(dialog(page).getByRole('combobox', { name: 'Organization' })).toHaveAccessibleDescription('Choose an organization')
-  await choose(page, 'Organization', 'Redfern Freight')
+  await choose(page, { Organization: 'Redfern Freight' })
   await save(page, 'Save deal')
   await expect(row(page, 'Fleet telematics phase 2')).toContainText('Redfern Freight')
 })

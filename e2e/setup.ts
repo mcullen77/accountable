@@ -2,7 +2,9 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+
 import { chromium } from '@playwright/test'
+
 import { ROOT } from '../scripts/processes.mjs'
 
 export const TODAY = '2026-12-22'
