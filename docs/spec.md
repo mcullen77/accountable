@@ -26,13 +26,13 @@ It keeps four kinds of record:
 ### Limits
 
 - One person on one computer, with no sign-in.
-- Laptop and desktop screens in light mode, in Chrome and Edge.
+- Laptop and desktop screens, in light or dark mode, in Chrome and Edge.
 - Up to about 1,000 records of each kind.
 - US dollars only.
 - No internet connection is needed to use it. Fonts, icons and libraries are bundled, and nothing is loaded from another host while it runs.
 - Every change is kept after a refresh and a restart.
 
-Not in the product: user accounts; dark mode; a phone layout; AI features; email, calendar or phone integrations; other currencies; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+Not in the product: user accounts; following the device's own dark mode setting; a phone layout; AI features; email, calendar or phone integrations; other currencies; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Architecture
 
@@ -64,6 +64,7 @@ SQLite file: data/accountable.db
 - All data comes from the JSON API. The frontend repeats the form checks and a few rules so that changes show at once, but the backend is the authority.
 - Libraries that might be replaced are used through one place: TanStack Query in `api/`, toasts in `lib/notify.tsx`, forms in `lib/form.ts` and `components/Form/ComboboxField.tsx`, and icons in `components/icons.ts`.
 - After any change, everything on screen is refreshed, so figures, counts and timelines always agree.
+- The choice of light or dark mode is kept in the browser's local storage, not in the database or the API. See Light and dark mode.
 
 ### Libraries
 
@@ -290,11 +291,20 @@ JSON under `/api`. Dates are `YYYY-MM-DD`, times are ISO 8601 local time and mon
 
 ### Layout
 
-- **Sidebar**: the wordmark, then Dashboard, Pipeline, Deals, Organizations and Contacts. Each has a count pill: overdue follow-ups and late deals in red, hidden at zero, and the number of records in Midnight for the rest. The current section has a pale Sea Green background.
+- **Sidebar**: the wordmark, then Dashboard, Pipeline, Deals, Organizations and Contacts. Each has a count pill: overdue follow-ups and late deals in red, hidden at zero, and the number of records for the rest, in Midnight, or Sea Mist in dark mode. The current section has a pale Sea Green background, or a deep green one in dark mode. The "Dark mode" toggle is at the bottom.
 - **Header** on every page: the title, the search box and "New deal".
-- **Content**: white panels on the pale page. Money screens end with "All amounts in US dollars".
+- **Content**: panels on the page background, white on pale in light mode and black on dark blue in dark mode. Money screens end with "All amounts in US dollars".
 - Designed for 1280 to 1920 pixels wide, and works down to 1024. All six pipeline columns fit from 1280; below that the board scrolls sideways. Wide tables also scroll, with Edit and Delete always in view. Up to 1150 the funnel and the open pipeline sit one above the other.
 - A page that can't load says so, with "Try again". A missing record or address shows a "Not found" page.
+
+### Light and dark mode
+
+- The app starts in light mode, whatever the device's own setting.
+- The "Dark mode" toggle in the sidebar is on every page, including "Not found". It is a switch that is on in dark mode, and it works by mouse and by keyboard.
+- The whole app changes at once, without a reload: every section, and the charts, dialogs, menus, messages and the browser's own controls, such as date pickers and scrollbars. Anything being worked on, such as a search or a filter, is kept.
+- The choice is remembered after a reload and a restart, and a page opens in the chosen mode without showing the other one first. It belongs to the browser, so Chrome and Edge each keep their own, and `npm run seed` doesn't change it.
+- If the browser can't save the choice, the toggle still works until the page is reloaded.
+- The API documentation page at `/api/docs` has no dark mode.
 
 ### Header search
 
@@ -309,7 +319,7 @@ From top to bottom:
 3. **Revenue won by month**, a line chart with a soft fill and the best month labelled, beside **Deals won by month**, a bar chart. Pointing at a month shows its exact revenue and number of deals.
 4. **Sales funnel, all deals**: one continuous shape, with each stage's value, number of deals and share of New's value. Beside it, **Open pipeline by stage**: one bar split by value, above a table of deals, late deals, value and expected revenue. Each number of deals opens the Deals table filtered to that stage.
 5. **Follow-ups**, beside **Recent activity**.
-   - Follow-ups are in Overdue and Upcoming groups. Each has a "Mark done" checkbox, its description, its contact or deal, and its date. Overdue rows are soft red and say how many days overdue they are.
+   - Follow-ups are in Overdue and Upcoming groups. Each has a "Mark done" checkbox, its description, its contact or deal, and its date. Overdue rows are soft red, or deep red in dark mode, and say how many days overdue they are.
    - "Add follow-up" asks for the deal or contact, type, description and follow-up date, and saves an activity dated now.
 
 ### Tables
@@ -349,7 +359,7 @@ Each entry has an icon for its kind, its description, the date and time, and the
 
 - Above the board: the open value and expected revenue.
 - **Column headers** are in the stage's colour, with the number of deals, value, expected revenue and "+ Add deal", which starts the new deal at that stage.
-- **Cards** are white: name (a link to the deal), organization, main contact, value, close date, a Late badge if late, and a "Move to" menu.
+- **Cards** are white, or black in dark mode: name (a link to the deal), organization, main contact, value, close date, a Late badge if late, and a "Move to" menu.
 - **By mouse**, a card can be dragged from anywhere on it, and stays where it is dropped.
 - **By keyboard**, each card has a handle. Space picks the card up, the arrow keys move it within and between columns, Space drops it and Escape cancels. The board announces each step by deal and stage name.
 - A move shows at once, with its totals, and is undone with a message if the save fails. Moves are sent one at a time, and the page refreshes after the last.
@@ -368,18 +378,24 @@ Forms open in dialogs:
 
 ## Visual design
 
-`tokens.css` holds the colours. The brand's own shades are used for fills and chart marks, and darker ones for small text and behind white text, because the brand's are too light to read there.
+`tokens.css` holds every colour, for both modes, and nothing else sets one: styles, charts and messages all use its tokens. The brand's own shades are used for fills and chart marks. For small text they are darkened in light mode and lightened in dark mode, and darker ones go behind white text, because the brand's are hard to read there.
 
-| Use | Colour |
-|---|---|
-| Text | Midnight `#073B4C`; secondary text `#48707A` |
-| Page, panels | `#F0F4F5`, white |
-| Main buttons | Sea Green `#06D6A0`, Midnight text |
-| Delete buttons, red count pills | dark Raspberry `#C9264F`, white text |
-| Links in text, focus ring | dark Cerulean `#0B6E8F` |
-| Late and overdue | `#A81B40` on pale red |
+| Use | Light mode | Dark mode |
+|---|---|---|
+| Text | Midnight `#073B4C` | Sea Mist `#CDD8DB` |
+| Secondary text | `#48707A` | `#9DB1B7` |
+| Page | `#F0F4F5` | `#04232E` |
+| Panels and cards | white | black |
+| Dialogs, menus, lists of results and chart details | white | `#0B2F3B` |
+| Main buttons | Sea Green `#06D6A0`, Midnight text | the same |
+| Delete buttons, red count pills | dark Raspberry `#C9264F`, white text | the same |
+| Other count pills | Midnight, white text | Sea Mist, Midnight text |
+| Links in text, focus ring | dark Cerulean `#0B6E8F` | light Cerulean `#5CC3E6` |
+| Late, overdue and form errors | dark red (`#A81B40`, or `#C9264F` for form errors), with pale red behind late and overdue | light Raspberry `#FF9DB3`, with deep red `#3A0D1A` behind late and overdue |
+| Current section in the sidebar | pale Sea Green `#D3F7EC` | deep green `#063D33` |
+| Messages, such as "Deal saved" | Midnight, white text | `#0B2F3B`, Sea Mist text |
 
-Stages have the same colour everywhere:
+Stages have the same colours everywhere, and in both modes, for the fill and the text on it:
 
 | Stage | Colour | Text on it |
 |---|---|---|
@@ -390,8 +406,10 @@ Stages have the same colour everywhere:
 | Won | Sea Green `#06D6A0` | Midnight |
 | Lost | dark Raspberry `#C9264F` | white |
 
+The faint circle behind a stage change's icon on a timeline is a tint of the stage's colour, mixed with the panel's colour, so it is pale in light mode and deep in dark mode. The count pill on a board column is white with Midnight text in both modes.
+
 - **Fonts**: Instrument Sans for text; JetBrains Mono for money, percentages and figures; Instrument Serif only for the greeting and for messages on empty pages.
-- **Panels** have 12px corners and a soft shadow, with no outline. The only gradient is the fill under the revenue chart.
+- **Panels** have 12px corners and a soft shadow, with no outline. In dark mode, where a shadow barely shows, their colour sets them apart. The only gradient is the fill under the revenue chart.
 - **Dates** are shown as 22 Dec 2026, and timelines add the time: 22 Dec 2026, 14:05.
 - **Money** is $48,200 in full, and $48.2k or $1.2M in charts and summary figures.
 - **Words** are plain business English: short labels and no exclamation marks.
@@ -399,7 +417,7 @@ Stages have the same colour everywhere:
 ## Accessibility
 
 - Everything works by keyboard. Dialogs keep the focus and return it when they close, and following a link moves it to the new page's title.
-- Text has a contrast of at least 4.5:1, or 3:1 for large text.
+- Text has a contrast of at least 4.5:1, or 3:1 for large text, in both modes.
 - Status is never shown by colour alone: late, overdue, stage and contact status each have a word.
 - Icon buttons have names, and charts have a text summary and a hidden table of their figures.
 - Animation is cut to almost nothing for people who ask for reduced motion.
@@ -421,7 +439,7 @@ The seed is written directly to the database, so it can include late deals and o
 
 - **pytest** (`backend/tests/`): the business rules, the API, the sample data, the reset, and the backend's structure.
 - **Vitest** (`frontend/src/**/*.test.ts(x)`): formats, rules, form checks, and each screen and component against a pretend API.
-- **Playwright** (`e2e/`): the whole app in the installed Google Chrome, with today's date fixed. The sample data is restored before each test. Every test fails on a console error or a request to another host. Accessibility checks with axe cover the screens and dialogs.
+- **Playwright** (`e2e/`): the whole app in the installed Google Chrome, with today's date fixed. The sample data is restored before each test. Every test fails on a console error or a request to another host. Accessibility checks with axe cover the screens and dialogs in both modes. One test turns dark mode on with the toggle, reloads the page and checks that it is still on.
 
 The tests use databases and ports of their own, and never touch `data/accountable.db`. The IDs in many test names, such as `P4`, are the MVP's requirements, listed in `docs/changes/mvp/plan.md`.
 
