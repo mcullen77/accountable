@@ -1,6 +1,6 @@
 import { Toaster, toast } from 'sonner'
 
-const LOOK = { background: '#073b4c', color: '#fff', border: 0, font: 'inherit' }
+const LOOK = { background: 'var(--message)', color: 'var(--on-message)', border: 0, font: 'inherit' }
 
 /** Short messages at the foot of the screen. */
 export const notify = {

@@ -45,7 +45,7 @@
   overflow: auto;
   padding: 8px;
   border-radius: 12px;
-  background: var(--panel);
+  background: var(--raised);
   box-shadow: var(--shadow-raised);
 }
 .results[hidden] {

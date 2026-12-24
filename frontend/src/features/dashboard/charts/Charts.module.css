@@ -5,8 +5,8 @@
 .tooltip {
   padding: 8px 12px;
   border-radius: 9px;
-  background: #fff;
-  box-shadow: 0 6px 24px rgb(7 59 76 / 25%);
+  background: var(--raised);
+  box-shadow: var(--shadow-tooltip);
   font-size: 13px;
   white-space: nowrap;
 }

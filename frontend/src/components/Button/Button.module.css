@@ -19,10 +19,11 @@
 }
 .primary {
   background: var(--green);
+  color: var(--midnight);
 }
 .danger {
-  background: var(--raspberry-ink);
-  color: #fff;
+  background: var(--raspberry-fill);
+  color: var(--on-dark-fill);
 }
 .quiet {
   padding: 4px 9px;

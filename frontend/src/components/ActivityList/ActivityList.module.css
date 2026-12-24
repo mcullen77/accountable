@@ -13,7 +13,7 @@
   background: var(--tint);
 }
 .icon[data-stage] {
-  background: color-mix(in srgb, var(--stage) 33%, #fff);
+  background: color-mix(in srgb, var(--stage) 33%, var(--panel));
 }
 /* The tint starts from the brand colour, not the darker shade used behind white text */
 .icon[data-stage='qualified'] {

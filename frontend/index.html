@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Accountable</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Before anything is drawn, so that dark mode never opens with a flash of light. The rest is in src/lib/theme.ts
+      try {
+        if (localStorage.getItem('accountable-theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+      } catch {
+        // The browser blocks local storage, so the app opens in light mode
+      }
+    </script>
+    <!-- Here, not in main.tsx, so that they apply before the app's scripts run. Each component's own styles come later and win -->
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
   </head>
   <body>
     <div id="root"></div>

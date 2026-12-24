@@ -11,6 +11,7 @@ import {
   OrganizationsIcon,
   PipelineIcon,
 } from '@/components/icons'
+import { DarkModeSwitch } from './DarkModeSwitch'
 import styles from './Sidebar.module.css'
 
 type Counts = Meta['counts']
@@ -41,7 +42,7 @@ const SECTIONS: Section[] = [
   { to: '/contacts', name: 'Contacts', icon: ContactsIcon, count: 'contacts', of: 'contacts' },
 ]
 
-/** The sections, with their counts once they have loaded. */
+/** The sections, with their counts once they have loaded, and the switch for dark mode. */
 export const Sidebar = ({ counts }: { counts?: Counts }) => (
   <aside className={styles.sidebar}>
     <Link className={styles.mark} to="/">
@@ -53,6 +54,9 @@ export const Sidebar = ({ counts }: { counts?: Counts }) => (
         <SectionLink key={section.to} section={section} count={counts?.[section.count]} />
       ))}
     </nav>
+    <div className={styles.foot}>
+      <DarkModeSwitch />
+    </div>
   </aside>
 )
 

@@ -19,6 +19,6 @@
   width: var(--radix-popover-trigger-width);
   padding: 8px;
   border-radius: 12px;
-  background: var(--panel);
+  background: var(--raised);
   box-shadow: var(--shadow-raised);
 }

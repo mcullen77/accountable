@@ -5,56 +5,118 @@
   --coral: #f78c6b;
   --cerulean: #118ab2;
   --raspberry: #ef476f;
-  --ink: #073b4c;
+  --midnight: #073b4c;
 
-  /* Darker brand shades, for small text and behind white text */
+  /* Fills, and the text on them */
+  --cerulean-fill: #0b6e8f;
+  --raspberry-fill: #c9264f;
+  --on-dark-fill: #fff;
+  --pill: var(--midnight);
+  --on-pill: #fff;
+  --pill-on-stage: #fff;
+
+  /* Text, and brand shades made readable as small text */
+  --ink: var(--midnight);
+  --soft: #48707a;
   --cerulean-ink: #0b6e8f;
   --raspberry-ink: #c9264f;
   --alert-ink: #a81b40;
   --green-ink: #037a61;
 
-  /* Surfaces and secondary text */
+  /* Surfaces */
   --page: #f0f4f5;
   --panel: #fff;
+  --raised: #fff;
+  --chosen: #fff;
   --stripe: #f6f9f9;
   --tint: #e9eff1;
   --column: #e3eaec;
-  --soft: #48707a;
   --selected: #d3f7ec;
   --alert-tint: #fde4ea;
   --alert-row: #fde9ed;
+  --warning-tint: #fff3d9;
+  --message: var(--midnight);
+  --on-message: #fff;
+  --scrim: rgb(7 59 76 / 45%);
+
+  --chart-grid: #e9eff1;
+  --chart-cursor: #9db1b7;
+  --chart-hover: color-mix(in srgb, var(--midnight) 6%, transparent);
+  --chart-hover-edge: #ccc;
 
   --radius: 12px;
   --shadow: 0 1px 2px rgb(7 59 76 / 5%), 0 4px 16px rgb(7 59 76 / 5%);
   --shadow-raised: 0 12px 40px rgb(7 59 76 / 22%);
+  --shadow-dialog: 0 24px 80px rgb(7 59 76 / 35%);
+  --shadow-tooltip: 0 6px 24px rgb(7 59 76 / 25%);
 
   --sans: 'Instrument Sans Variable', system-ui, sans-serif;
   --serif: 'Instrument Serif', Georgia, serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
 
+/* Dark mode: only what differs. Fills and the text on them stay the same */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --pill: #cdd8db;
+  --on-pill: var(--midnight);
+
+  --ink: #cdd8db;
+  --soft: #9db1b7;
+  --cerulean-ink: #5cc3e6;
+  --raspberry-ink: #ff9db3;
+  --alert-ink: #ff9db3;
+  --green-ink: #06d6a0;
+
+  --page: #04232e;
+  --panel: #000;
+  --raised: #0b2f3b;
+  --chosen: #04232e;
+  --stripe: #071419;
+  --tint: #1a4654;
+  --column: #0b2f3b;
+  --selected: #063d33;
+  --alert-tint: #3a0d1a;
+  --alert-row: #3a0d1a;
+  --warning-tint: #3a2a08;
+  --message: #0b2f3b;
+  --on-message: #cdd8db;
+  --scrim: rgb(0 0 0 / 65%);
+
+  --chart-grid: #17414f;
+  --chart-cursor: #48707a;
+  --chart-hover: rgb(205 216 219 / 12%);
+  --chart-hover-edge: transparent;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 30%);
+  --shadow-raised: 0 12px 40px rgb(0 0 0 / 60%);
+  --shadow-dialog: 0 24px 80px rgb(0 0 0 / 70%);
+  --shadow-tooltip: 0 6px 24px rgb(0 0 0 / 60%);
+}
+
 /* Stage colours: --stage for fills, --on-stage for the text on them */
 [data-stage='new'] {
   --stage: #9db1b7;
-  --on-stage: var(--ink);
+  --on-stage: var(--midnight);
 }
 [data-stage='qualified'] {
-  --stage: var(--cerulean-ink);
-  --on-stage: #fff;
+  --stage: var(--cerulean-fill);
+  --on-stage: var(--on-dark-fill);
 }
 [data-stage='proposal'] {
   --stage: var(--marigold);
-  --on-stage: var(--ink);
+  --on-stage: var(--midnight);
 }
 [data-stage='negotiation'] {
   --stage: var(--coral);
-  --on-stage: var(--ink);
+  --on-stage: var(--midnight);
 }
 [data-stage='won'] {
   --stage: var(--green);
-  --on-stage: var(--ink);
+  --on-stage: var(--midnight);
 }
 [data-stage='lost'] {
-  --stage: var(--raspberry-ink);
-  --on-stage: #fff;
+  --stage: var(--raspberry-fill);
+  --on-stage: var(--on-dark-fill);
 }

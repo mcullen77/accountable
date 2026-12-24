@@ -23,15 +23,16 @@
   height: 22px;
   padding: 0 7px;
   border-radius: 99px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--pill);
+  color: var(--on-pill);
   font: 600 12px/1 var(--sans);
   font-variant-numeric: tabular-nums;
 }
 .red {
-  background: var(--raspberry-ink);
+  background: var(--raspberry-fill);
+  color: var(--on-dark-fill);
 }
 .white {
-  background: #fff;
-  color: var(--ink);
+  background: var(--pill-on-stage);
+  color: var(--midnight);
 }

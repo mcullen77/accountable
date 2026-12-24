@@ -8,7 +8,7 @@ import styles from './Charts.module.css'
 const MARGIN = { top: 20, right: 6, bottom: 0, left: 6 }
 const WIDEST_BAR = 18
 const ROUNDED_TOP: [number, number, number, number] = [4, 4, 0, 0]
-const CURSOR = { fill: 'rgb(7 59 76 / 6%)' }
+const CURSOR = { fill: COLORS.hover, stroke: COLORS.hoverEdge }
 
 export function DealsWonChart({ months }: { months: Month[] }) {
   const { top, total } = summarize(months, 'count')

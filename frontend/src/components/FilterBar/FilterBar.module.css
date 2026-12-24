@@ -15,5 +15,5 @@
   font-weight: 600;
 }
 .filter [aria-pressed='true'] {
-  background: #fff;
+  background: var(--chosen);
 }

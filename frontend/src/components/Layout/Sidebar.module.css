@@ -1,7 +1,11 @@
 .sidebar {
   position: sticky;
   top: 0;
+  display: flex;
+  flex-direction: column;
   height: 100vh;
+  /* In a short window, the foot can still be reached */
+  overflow-y: auto;
   padding: 22px 14px;
   background: var(--panel);
 }
@@ -34,6 +38,10 @@
   background: var(--selected);
   color: var(--ink);
   font-weight: 700;
+}
+.foot {
+  margin-top: auto;
+  padding-top: 18px;
 }
 .count {
   margin-left: auto;

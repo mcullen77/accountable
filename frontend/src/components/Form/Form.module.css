@@ -59,7 +59,7 @@ textarea.control {
   margin-top: 8px;
   padding: 9px 11px;
   border-radius: 8px;
-  background: #fff3d9;
+  background: var(--warning-tint);
   font-size: 13px;
 }
 .warning svg {

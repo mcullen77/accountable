@@ -37,7 +37,7 @@ Your data is in `data/accountable.db`. The tests never use it.
 - **API documentation page:** Swagger UI at `/api/docs`, served from this computer so it works offline. It replaces FastAPI's own pages, which are still off.
 - **`npm run check` added:** Prettier, ESLint, ruff, tsc, ty, gitleaks and `npm test`, with unit test coverage of at least 80% and a complexity of at most 15. What it found is fixed with no rule turned off, and the frontend's screens now have unit tests as well as end-to-end tests. See Testing in `docs/spec.md`.
 - **Hooks added:** a lefthook pre-commit hook, and two for Claude Code: one runs `npm run check:quick` when it finishes a turn, the other blocks edits to `.env`. See Testing in `docs/spec.md`.
-- **Dark mode specified, not built yet:** `docs/spec.md` describes the product as it will be once the `dark-mode` branch is merged. Until then it is ahead of the code. The plan is in `docs/changes/dark-mode/plan.md`.
+- **Dark mode built:** a "Dark mode" switch at the bottom of the sidebar, remembered by the browser. Light mode is still the default and looks as it did. Every colour is now a token in `tokens.css`, and a unit test fails if any other file sets one. The accessibility tests run in both modes, and `e2e/dark-mode.spec.ts` covers the switch. Checked outside `npm test` on Windows, 24 Dec 2026: light mode against screenshots from before the change, no flash of light on a reload in `npm run dev` or the built app, 1024 to 1920 pixels wide, a short window, and the main steps in Edge. Screenshots of both modes are in `docs/changes/dark-mode/`.
 
 Before the build, when the intent and plan were still in `docs/`:
 

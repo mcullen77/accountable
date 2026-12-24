@@ -2,15 +2,16 @@ import type { Month } from '@/api/types'
 import { money, monthAndYear, plural } from '@/lib/format'
 import styles from './Charts.module.css'
 
-// The chart library sets colours as attributes, which can't use the variables in tokens.css
 export const COLORS = {
-  text: '#073b4c',
-  softText: '#48707a',
-  grid: '#e9eff1',
-  cursor: '#9db1b7',
-  revenue: '#06d6a0',
-  deals: '#118ab2',
-  outline: '#fff',
+  text: 'var(--ink)',
+  softText: 'var(--soft)',
+  grid: 'var(--chart-grid)',
+  cursor: 'var(--chart-cursor)',
+  hover: 'var(--chart-hover)',
+  hoverEdge: 'var(--chart-hover-edge)',
+  revenue: 'var(--green)',
+  deals: 'var(--cerulean)',
+  outline: 'var(--panel)',
 }
 export const FONT_SIZE = 12
 export const LABELS = { fontSize: FONT_SIZE, fill: COLORS.softText }

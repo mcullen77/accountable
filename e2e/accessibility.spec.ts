@@ -28,16 +28,6 @@ const SCREENS = {
   'Not found': '/nowhere',
 }
 
-for (const [title, path] of Object.entries(SCREENS)) {
-  test(`L3: ${title}`, async ({ page }) => {
-    await page.goto(path)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
-    await page.waitForLoadState('networkidle')
-    await expect(page.getByText('Loading', { exact: true })).toHaveCount(0)
-    await check(page)
-  })
-}
-
 const DIALOGS: Record<string, { path: string; open: (page: Page) => Promise<void> }> = {
   'the deal form with mistakes': {
     path: '/pipeline',
@@ -83,36 +73,59 @@ const DIALOGS: Record<string, { path: string; open: (page: Page) => Promise<void
 const TABS_FORWARD = 10
 const TABS_BACK = 4
 
-for (const [name, { path, open }] of Object.entries(DIALOGS)) {
-  test(`L2, L3: ${name}`, async ({ page }) => {
-    await page.goto(path)
-    await open(page)
-    await expect(dialog(page)).toBeVisible()
-    await check(page)
+for (const mode of ['light', 'dark']) {
+  test.describe(`in ${mode} mode`, () => {
+    test.use({
+      storageState: ({ baseURL }, use) =>
+        use({
+          cookies: [],
+          origins: [{ origin: baseURL!, localStorage: [{ name: 'accountable-theme', value: mode }] }],
+        }),
+    })
 
-    // Focus stays inside, both ways, and goes back when it closes
-    const inside = () => page.evaluate(() => Boolean(document.activeElement?.closest('[role=dialog]')))
-    for (const key of [...Array(TABS_FORWARD).fill('Tab'), ...Array(TABS_BACK).fill('Shift+Tab')]) {
-      await page.keyboard.press(key)
-      expect(await inside()).toBe(true)
+    for (const [title, path] of Object.entries(SCREENS)) {
+      test(`L3: ${title}`, async ({ page }) => {
+        await page.goto(path)
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+        await page.waitForLoadState('networkidle')
+        await expect(page.getByText('Loading', { exact: true })).toHaveCount(0)
+        await expect(page.locator('html[data-theme=dark]')).toHaveCount(mode === 'dark' ? 1 : 0)
+        await check(page)
+      })
     }
-    await page.keyboard.press('Escape')
-    await expect(dialog(page)).toHaveCount(0)
-    await expect(page.locator('button:focus')).toHaveCount(1)
+
+    for (const [name, { path, open }] of Object.entries(DIALOGS)) {
+      test(`L2, L3: ${name}`, async ({ page }) => {
+        await page.goto(path)
+        await open(page)
+        await expect(dialog(page)).toBeVisible()
+        await check(page)
+
+        // Focus stays inside, both ways, and goes back when it closes
+        const inside = () => page.evaluate(() => Boolean(document.activeElement?.closest('[role=dialog]')))
+        for (const key of [...Array(TABS_FORWARD).fill('Tab'), ...Array(TABS_BACK).fill('Shift+Tab')]) {
+          await page.keyboard.press(key)
+          expect(await inside()).toBe(true)
+        }
+        await page.keyboard.press('Escape')
+        await expect(dialog(page)).toHaveCount(0)
+        await expect(page.locator('button:focus')).toHaveCount(1)
+      })
+    }
+
+    test('L3: the search results, a menu and an open select', async ({ page }) => {
+      await page.goto('/deals/29')
+      await page.getByRole('combobox', { name: 'Search organizations, contacts and deals' }).fill('co')
+      await expect(page.getByRole('option').first()).toBeVisible()
+      await check(page)
+      await page.keyboard.press('Escape')
+      await page.getByRole('main').getByRole('button', { name: 'Edit', exact: true }).click()
+      await dialog(page).getByRole('combobox', { name: 'Main contact' }).click()
+      await expect(page.getByRole('option').first()).toBeVisible()
+      await check(page)
+    })
   })
 }
-
-test('L3: the search results, a menu and an open select', async ({ page }) => {
-  await page.goto('/deals/29')
-  await page.getByRole('combobox', { name: 'Search organizations, contacts and deals' }).fill('co')
-  await expect(page.getByRole('option').first()).toBeVisible()
-  await check(page)
-  await page.keyboard.press('Escape')
-  await page.getByRole('main').getByRole('button', { name: 'Edit', exact: true }).click()
-  await dialog(page).getByRole('combobox', { name: 'Main contact' }).click()
-  await expect(page.getByRole('option').first()).toBeVisible()
-  await check(page)
-})
 
 test('L4: every status has a word as well as a colour', async ({ page }) => {
   await page.goto('/')
