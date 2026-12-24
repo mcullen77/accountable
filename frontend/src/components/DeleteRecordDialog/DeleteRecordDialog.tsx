@@ -31,7 +31,9 @@ const CONSEQUENCES: { [K in RecordKind]: (impact: DeleteImpact[K]) => string } =
     return impact.deals ? `${start}, and ${losingContact(impact)}.` : `${start}.`
   },
   contacts({ deals, activities }) {
-    const own = activities ? `Their own ${plural(activities, ACTIVITY)} will be deleted.` : 'They have no activities of their own.'
+    const own = activities
+      ? `Their own ${plural(activities, ACTIVITY)} will be deleted.`
+      : 'They have no activities of their own.'
     if (!deals) return own
     return `They are the main contact on ${plural(deals, 'deal')}, which will be kept with no main contact. ${own}`
   },

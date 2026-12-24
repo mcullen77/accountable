@@ -4,7 +4,7 @@ from sqlalchemy import Connection, Select, delete, func, insert, select, update
 
 from backend.errors import FieldError
 from backend.services import deals as deal_service
-from backend.services.common import Edit, Writing, exists, first, found, many
+from backend.services.common import Edit, Writing, exists, first, found, insert_one, many
 from backend.tables import activities, contacts, deals, organizations
 
 
@@ -44,8 +44,8 @@ def get_contact(conn: Connection, contact_id: int) -> dict:
 
 def create_contact(work: Writing, data: dict) -> dict:
     _check_organization(work.conn, data["organization_id"])
-    result = work.conn.execute(insert(contacts).values(**data, created_at=work.now, updated_at=work.now))
-    return get_contact(work.conn, result.inserted_primary_key[0])
+    added = insert(contacts).values(**data, created_at=work.now, updated_at=work.now)
+    return get_contact(work.conn, insert_one(work.conn, added))
 
 
 def update_contact(work: Writing, edit: Edit) -> dict:

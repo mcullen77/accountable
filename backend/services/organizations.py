@@ -3,7 +3,7 @@ from sqlalchemy import Connection, Select, delete, func, insert, select, update
 from backend import rules
 from backend.services import contacts as contact_service
 from backend.services import deals as deal_service
-from backend.services.common import Edit, Writing, first, found, many
+from backend.services.common import Edit, Writing, first, found, insert_one, many
 from backend.services.contacts import ContactFilter
 from backend.tables import contacts, deals, organizations
 
@@ -45,8 +45,8 @@ def get_organization(conn: Connection, organization_id: int) -> dict:
 
 
 def create_organization(work: Writing, data: dict) -> dict:
-    result = work.conn.execute(insert(organizations).values(**data, created_at=work.now, updated_at=work.now))
-    return get_organization(work.conn, result.inserted_primary_key[0])
+    added = insert(organizations).values(**data, created_at=work.now, updated_at=work.now)
+    return get_organization(work.conn, insert_one(work.conn, added))
 
 
 def update_organization(work: Writing, edit: Edit) -> dict:

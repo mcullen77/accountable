@@ -1,0 +1,13 @@
+# Prettier formats the frontend, the end-to-end tests, the scripts and the configuration. Ruff formats the Python
+*.md
+*.py
+.claude/
+.mcp.json
+assets/
+backend/
+community_contributions/
+course/
+data/
+docs/
+mockups/
+package-lock.json

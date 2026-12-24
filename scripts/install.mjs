@@ -9,7 +9,10 @@ import { ROOT } from './processes.mjs'
 // Holds the hash of the lock file at the last install
 const STAMP = path.join(ROOT, 'node_modules', '.accountable-lock')
 
-export const hasUv = () => spawnSync('uv', ['--version'], { stdio: 'ignore', windowsHide: true }).status === 0
+const runs = (command, option) => spawnSync(command, [option], { stdio: 'ignore', windowsHide: true }).status === 0
+
+export const hasUv = () => runs('uv', '--version')
+export const hasGitleaks = () => runs('gitleaks', 'version')
 
 /** Install the npm packages if the lock file has changed since the last install, and the Python ones. */
 export function installMissing() {
@@ -33,7 +36,9 @@ function run([command, ...args], name) {
 }
 
 const lockHash = () =>
-  createHash('sha256').update(readFileSync(path.join(ROOT, 'package-lock.json'))).digest('hex')
+  createHash('sha256')
+    .update(readFileSync(path.join(ROOT, 'package-lock.json')))
+    .digest('hex')
 
 /** Run npm through Node, because npm is a .cmd file on Windows. */
 function npmCommand() {

@@ -1,6 +1,6 @@
 """The database connection. Only this file and reset.py know the database is SQLite."""
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -73,7 +73,7 @@ def create_if_missing(path: Path) -> bool:
 
 
 @contextmanager
-def transaction_on(path: Path) -> Iterator[Connection]:
+def transaction_on(path: Path) -> Generator[Connection]:
     """One transaction that changes a database file, with nothing left open after it."""
     engine = make_engine(path)
     try:

@@ -20,7 +20,12 @@ export function LostReasonDialog({ dealName, onConfirm, onClose }: Props) {
       onSave={async ({ lost_reason }) => onConfirm(lost_reason)}
       onClose={onClose}
     >
-      <TextArea label="Reason" hint="Optional" error={form.formState.errors.lost_reason?.message} {...form.register('lost_reason')} />
+      <TextArea
+        label="Reason"
+        hint="Optional"
+        error={form.formState.errors.lost_reason?.message}
+        {...form.register('lost_reason')}
+      />
     </FormDialog>
   )
 }

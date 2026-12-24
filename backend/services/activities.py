@@ -6,7 +6,7 @@ from sqlalchemy import Connection, delete, insert, select, update
 
 from backend.errors import Conflict, FieldError
 from backend.services import timeline
-from backend.services.common import Edit, Writing, exists, first, found
+from backend.services.common import Edit, Writing, exists, first, found, insert_one
 from backend.tables import activities, contacts, deals
 
 
@@ -18,8 +18,8 @@ def create_activity(work: Writing, data: dict) -> dict:
     _check_owner(work.conn, data)
     _check_dates(data, work.now)
     values = _tidy(data) | {"occurred_at": data["occurred_at"] or work.now}
-    result = work.conn.execute(insert(activities).values(**values, created_at=work.now, updated_at=work.now))
-    return get_activity(work.conn, result.inserted_primary_key[0])
+    added = insert(activities).values(**values, created_at=work.now, updated_at=work.now)
+    return get_activity(work.conn, insert_one(work.conn, added))
 
 
 def update_activity(work: Writing, edit: Edit) -> dict:

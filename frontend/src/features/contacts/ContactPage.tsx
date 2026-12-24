@@ -36,7 +36,21 @@ export function ContactPage() {
 const detailsOf = (contact: ContactDetail): Detail[] => [
   ['Organization', <OrganizationLink record={contact} />],
   ['Job title', contact.job_title],
-  ['Email', contact.email && <a className="link" href={`mailto:${contact.email}`}>{contact.email}</a>],
-  ['Phone', contact.phone && <a className="link" href={`tel:${contact.phone}`}>{contact.phone}</a>],
+  [
+    'Email',
+    contact.email && (
+      <a className="link" href={`mailto:${contact.email}`}>
+        {contact.email}
+      </a>
+    ),
+  ],
+  [
+    'Phone',
+    contact.phone && (
+      <a className="link" href={`tel:${contact.phone}`}>
+        {contact.phone}
+      </a>
+    ),
+  ],
   ['Status', <StatusBadge status={contact.status} />],
 ]

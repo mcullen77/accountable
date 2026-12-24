@@ -10,10 +10,10 @@ from backend.errors import Conflict, FieldError, NotFound
 
 
 def register(app: FastAPI) -> None:
-    app.add_exception_handler(NotFound, _not_found)
-    app.add_exception_handler(Conflict, _conflict)
-    app.add_exception_handler(FieldError, _field_error)
-    app.add_exception_handler(RequestValidationError, _invalid_request)
+    app.exception_handler(NotFound)(_not_found)
+    app.exception_handler(Conflict)(_conflict)
+    app.exception_handler(FieldError)(_field_error)
+    app.exception_handler(RequestValidationError)(_invalid_request)
 
 
 def _not_found(_request: Request, error: NotFound) -> JSONResponse:

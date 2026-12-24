@@ -7,7 +7,7 @@ from sqlalchemy import Connection, Select, delete, func, insert, select, update
 
 from backend import rules
 from backend.errors import FieldError
-from backend.services.common import Edit, Writing, exists, first, found, many
+from backend.services.common import Edit, Writing, exists, first, found, insert_one, many
 from backend.tables import activities, contacts, deals, organizations
 
 # Saved just as they are typed. The rest of the form depends on the stage.
@@ -44,6 +44,11 @@ def with_expected(deal: dict) -> dict:
     return deal | {"expected_cents": rules.expected_cents(deal["value_cents"], deal["probability"])}
 
 
+def closing(deal: dict) -> rules.Closing:
+    """The parts of a deal that the rules about dates need."""
+    return {"stage": deal["stage"], "close_date": deal["close_date"]}
+
+
 def list_deals(conn: Connection, *conditions) -> list[dict]:
     rows = many(conn, query().where(*conditions).order_by(deals.c.close_date, deals.c.id))
     return [with_expected(deal) for deal in rows]
@@ -71,7 +76,7 @@ def create_deal(work: Writing, data: dict) -> dict:
     _check_links(work.conn, data)
     values = _new_deal(data, work.now)
     column = _column(work.conn, data["stage"])
-    deal_id = work.conn.execute(insert(deals).values(values)).inserted_primary_key[0]
+    deal_id = insert_one(work.conn, insert(deals).values(values))
     _renumber(work.conn, [deal_id, *column])
     if data["stage"] == "won":
         _make_customer(work, data["main_contact_id"])
@@ -96,10 +101,10 @@ def _new_deal(data: dict, now: datetime) -> dict:
 def update_deal(work: Writing, edit: Edit) -> dict:
     """Save the edit form. Values typed in the same save as a stage change win over the stage's defaults."""
     before = _saved(work.conn, edit.record_id)
-    data = edit.data | {"main_contact_id": _main_contact_after(edit.data, before)}
+    data: dict = edit.data | {"main_contact_id": _main_contact_after(edit.data, before)}
     _check_links(work.conn, data)
     if _close_date_needs_check(data, before):
-        _check_close_date(data, work.now.date())
+        _check_close_date(closing(data), work.now.date())
 
     _set(work.conn, Edit(edit.record_id, {name: data[name] for name in FORM_FIELDS} | {"updated_at": work.now}))
     if data["stage"] != before["stage"]:
@@ -259,4 +264,4 @@ def _renumber(conn: Connection, column: list[int]) -> None:
 
 
 def count_deals(conn: Connection) -> int:
-    return conn.scalar(select(func.count()).select_from(deals))
+    return conn.execute(select(func.count()).select_from(deals)).scalar_one()

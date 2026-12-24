@@ -2,7 +2,7 @@ import { type ChildProcess, spawn, spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { portInUse, waitForUrl } from '../scripts/network.mjs'
+import { portInUse } from '../scripts/network.mjs'
 import { ROOT } from '../scripts/processes.mjs'
 import { expect, openSection, test, TODAY } from './fixtures'
 
@@ -30,7 +30,9 @@ test('S1: npm run dev starts the app, and Ctrl+C leaves nothing running', async 
   })
   const ended = new Promise<void>((resolve) => terminal.once('exit', () => resolve()))
   try {
-    await expect.poll(() => (existsSync(log) ? readFileSync(log, 'utf8') : ''), START_TIMEOUT).toContain(`http://localhost:${web}`)
+    await expect
+      .poll(() => (existsSync(log) ? readFileSync(log, 'utf8') : ''), START_TIMEOUT)
+      .toContain(`http://localhost:${web}`)
     const page = await browser.newPage()
     await page.goto(`http://localhost:${web}/`)
     await expect(page.getByText('Revenue won by month').first()).toBeVisible(FIRST_PAGE_TIMEOUT)
@@ -43,7 +45,10 @@ test('S1: npm run dev starts the app, and Ctrl+C leaves nothing running', async 
   await expect.poll(() => portInUse(web)).toBe(false)
 })
 
-test('S5: npm run seed restores the sample data while the app is running, and keeps a backup', async ({ page, app }) => {
+test('S5: npm run seed restores the sample data while the app is running, and keeps a backup', async ({
+  page,
+  app,
+}) => {
   await app.delete('/organizations/1')
   await page.goto('/organizations')
   await expect(page.getByText('1-24 of 24')).toBeVisible()

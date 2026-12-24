@@ -26,7 +26,13 @@ export const ChoiceList = ({ label, choices, value, onChoose }: Props) => (
     <Command.List className={styles.options}>
       <Command.Empty className={styles.none}>No matches</Command.Empty>
       {choices.map(({ id, name }) => (
-        <Command.Item key={id} value={String(id)} keywords={[name]} className={styles.option} onSelect={() => onChoose(id)}>
+        <Command.Item
+          key={id}
+          value={String(id)}
+          keywords={[name]}
+          className={styles.option}
+          onSelect={() => onChoose(id)}
+        >
           {name}
           {id === value && <Check size={ICON_SIZE.inline} aria-label="Chosen" />}
         </Command.Item>

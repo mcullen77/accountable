@@ -59,7 +59,14 @@ export function RevenueChart({ months }: { months: Month[] }) {
             fill="url(#revenue-fill)"
             fillOpacity={1}
             dot={({ key, cx, cy, index }) => (
-              <circle key={key} cx={cx} cy={cy} r={index === thisMonth ? RADIUS.marked : RADIUS.usual} data-month {...DOT} />
+              <circle
+                key={key}
+                cx={cx}
+                cy={cy}
+                r={index === thisMonth ? RADIUS.marked : RADIUS.usual}
+                data-month
+                {...DOT}
+              />
             )}
             activeDot={{ r: RADIUS.pointedAt, ...DOT }}
           />

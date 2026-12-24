@@ -18,14 +18,20 @@ async function shutDown(code) {
 
 async function checkNeeds() {
   if (Number(process.versions.node.split('.')[0]) < OLDEST_NODE) {
-    throw new Error(`Accountable needs Node ${OLDEST_NODE} or later. This is Node ${process.versions.node}. Get it from https://nodejs.org`)
+    throw new Error(
+      `Accountable needs Node ${OLDEST_NODE} or later. This is Node ${process.versions.node}. Get it from https://nodejs.org`,
+    )
   }
   if (!hasUv()) {
-    throw new Error('Accountable needs uv, which is not installed. See https://docs.astral.sh/uv/getting-started/installation/')
+    throw new Error(
+      'Accountable needs uv, which is not installed. See https://docs.astral.sh/uv/getting-started/installation/',
+    )
   }
   for (const port of [API_PORT, WEB_PORT]) {
     if (await portInUse(port)) {
-      throw new Error(`Port ${port} is already in use. Accountable may already be running. Stop the other program and try again.`)
+      throw new Error(
+        `Port ${port} is already in use. Accountable may already be running. Stop the other program and try again.`,
+      )
     }
   }
 }
@@ -47,7 +53,9 @@ async function main() {
 
   console.log('Starting Accountable...')
   await startServers()
-  console.log(`\nAccountable is running at http://localhost:${WEB_PORT}\nThe API's documentation is at http://localhost:${WEB_PORT}/api/docs\nPress Ctrl+C to stop it.\n`)
+  console.log(
+    `\nAccountable is running at http://localhost:${WEB_PORT}\nThe API's documentation is at http://localhost:${WEB_PORT}/api/docs\nPress Ctrl+C to stop it.\n`,
+  )
 
   await Promise.race(servers.map((server) => server.finished))
   if (!stopping) throw new Error('One of the servers stopped unexpectedly. The messages above say why.')

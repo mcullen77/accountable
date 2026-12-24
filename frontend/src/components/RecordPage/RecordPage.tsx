@@ -44,7 +44,12 @@ export function RecordPage<T extends { id: number; name: string }>(props: Props<
             <div className={styles.main}>{children(record)}</div>
             {open === 'edit' && form(record, close)}
             {open === 'delete' && (
-              <DeleteRecordDialog kind={kind} record={record} onDeleted={() => void navigate(`/${kind}`)} onClose={close} />
+              <DeleteRecordDialog
+                kind={kind}
+                record={record}
+                onDeleted={() => void navigate(`/${kind}`)}
+                onClose={close}
+              />
             )}
           </div>
         )}
@@ -55,7 +60,13 @@ export function RecordPage<T extends { id: number; name: string }>(props: Props<
 
 const MissingRecord = ({ kind }: { kind: RecordKind }) => (
   <Page title="Not found">
-    <Empty action={<Link className="link" to={`/${kind}`}>See all {kind}</Link>}>
+    <Empty
+      action={
+        <Link className="link" to={`/${kind}`}>
+          See all {kind}
+        </Link>
+      }
+    >
       That {RECORD_NOUNS[kind]} no longer exists.
     </Empty>
   </Page>

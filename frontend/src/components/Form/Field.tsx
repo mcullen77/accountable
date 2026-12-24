@@ -74,7 +74,9 @@ export function TextField({ label, required, error, hint, prefix, suffix, ...inp
 }
 
 export function TextArea({ label, required, error, hint, ...input }: FieldProps & ComponentProps<'textarea'>) {
-  return <Field {...{ label, required, error, hint }}>{(control) => <textarea rows={3} {...control} {...input} />}</Field>
+  return (
+    <Field {...{ label, required, error, hint }}>{(control) => <textarea rows={3} {...control} {...input} />}</Field>
+  )
 }
 
 interface SelectProps extends FieldProps, ComponentProps<'select'> {

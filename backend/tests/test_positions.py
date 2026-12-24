@@ -28,7 +28,9 @@ def test_P8_drop_anywhere_in_another_column(conn, board, before, order):
     assert column(conn, "new") == ""
 
 
-@pytest.mark.parametrize("deal,before,order", [("C", "A", "CAB"), ("A", "C", "BAC"), ("A", None, "BCA"), ("B", "C", "ABC")])
+@pytest.mark.parametrize(
+    "deal,before,order", [("C", "A", "CAB"), ("A", "C", "BAC"), ("A", None, "BCA"), ("B", "C", "ABC")]
+)
 def test_P8_reorder_within_a_column(conn, board, deal, before, order):
     deals.move_deal(now(conn), Move(board[deal], "proposal", before_deal_id=board.get(before)))
     assert column(conn, "proposal") == order

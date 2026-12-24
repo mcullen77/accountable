@@ -97,8 +97,13 @@ def test_A9_a_new_follow_up_is_today_or_later(conn, make):
 def test_A9_saved_dates_are_left_alone(conn, make):
     activity = make.activity(contact_id=make.contact(), follow_up_date=DUE)
     much_later = NOW + timedelta(days=30)
-    edited = activities.update_activity(Writing(conn, much_later), Edit(activity, change(follow_up_date=DUE, done=True)))
+    edited = activities.update_activity(
+        Writing(conn, much_later), Edit(activity, change(follow_up_date=DUE, done=True))
+    )
     assert (edited["description"], edited["follow_up_date"], edited["done"]) == ("Edited", DUE, True)
     # Such as after the computer's clock has gone back
     earlier = NOW - timedelta(hours=1)
-    assert activities.update_activity(Writing(conn, earlier), Edit(activity, change(occurred_at=NOW)))["occurred_at"] == NOW
+    assert (
+        activities.update_activity(Writing(conn, earlier), Edit(activity, change(occurred_at=NOW)))["occurred_at"]
+        == NOW
+    )

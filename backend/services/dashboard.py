@@ -27,8 +27,8 @@ def get_dashboard(conn: Connection, today: date) -> dict:
         "open": _open_totals(open_deals, today),
         "stages": _open_stages(open_deals, today),
         "funnel": _funnel(every),
-        "overdue": [item for item in waiting if rules.is_overdue(item, today)],
-        "upcoming": [item for item in waiting if rules.is_upcoming(item, today)],
+        "overdue": [item for item in waiting if rules.is_overdue(timeline.follow_up(item), today)],
+        "upcoming": [item for item in waiting if rules.is_upcoming(timeline.follow_up(item), today)],
         "recent": timeline.recent(conn, RECENT),
     }
 
@@ -71,7 +71,7 @@ def _open_totals(open_deals: list[dict], today: date) -> dict:
 
 
 def _late_count(deals: list[dict], today: date) -> int:
-    return sum(rules.is_late(deal, today) for deal in deals)
+    return sum(rules.is_late(deal_service.closing(deal), today) for deal in deals)
 
 
 def get_meta(conn: Connection, today: date) -> dict:
@@ -82,7 +82,7 @@ def get_meta(conn: Connection, today: date) -> dict:
 def get_counts(conn: Connection, today: date) -> dict:
     waiting = timeline.follow_ups(conn)
     return {
-        "overdue_follow_ups": sum(rules.is_overdue(item, today) for item in waiting),
+        "overdue_follow_ups": sum(rules.is_overdue(timeline.follow_up(item), today) for item in waiting),
         "late_deals": _late_count(deal_service.list_deals(conn), today),
         "deals": deal_service.count_deals(conn),
         "organizations": conn.scalar(select(func.count()).select_from(organizations)),

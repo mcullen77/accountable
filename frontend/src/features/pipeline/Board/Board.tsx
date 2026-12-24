@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { DndContext, DragOverlay, MeasuringStrategy } from '@dnd-kit/core'
 
@@ -50,7 +51,9 @@ export function Board({ loaded }: { loaded: Pipeline }) {
 
   /** From the "Move to" menu: to the top of the column. */
   const latest = useRef(board)
-  latest.current = board
+  useLayoutEffect(() => {
+    latest.current = board
+  }, [board])
   const onMoveTo = useCallback(
     (deal: Deal, stage: StageId) => {
       const beforeId = topDealOf(latest.current, stage)?.id ?? null
@@ -86,7 +89,9 @@ export function Board({ loaded }: { loaded: Pipeline }) {
             </BoardColumn>
           ))}
         </div>
-        <DragOverlay dropAnimation={null}>{lifted && <LiftedCard deal={lifted} late={isLate(lifted, today)} />}</DragOverlay>
+        <DragOverlay dropAnimation={null}>
+          {lifted && <LiftedCard deal={lifted} late={isLate(lifted, today)} />}
+        </DragOverlay>
       </DndContext>
       {adding && <DealForm stage={adding} onClose={() => setAdding(null)} />}
       {losing && (
@@ -94,8 +99,11 @@ export function Board({ loaded }: { loaded: Pipeline }) {
           dealName={losing.deal.name}
           onConfirm={(lostReason) => moveDeal({ ...losing, lostReason })}
           onClose={() => {
-            release()
-            setLosing(null)
+            // Closed before the card is given the focus, or a slow draw would let the dialog take it back
+            flushSync(() => {
+              release()
+              setLosing(null)
+            })
             if (losing.focus) focusCard(losing.deal.id, losing.focus)
           }}
         />

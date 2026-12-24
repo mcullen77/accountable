@@ -76,7 +76,7 @@ export function ContactForm({ contact, organizationId = null, onClose }: Props) 
 const LosesDeals = ({ contact: { name, main_deal_count: count, organization_name } }: { contact: Contact }) =>
   count > 0 && (
     <Warning>
-      {name} is the main contact on {plural(count, 'deal')} with {organization_name}. Changing the organization will remove
-      them from {count === 1 ? 'that deal' : 'those deals'}.
+      {name} is the main contact on {plural(count, 'deal')} with {organization_name}. Changing the organization will
+      remove them from {count === 1 ? 'that deal' : 'those deals'}.
     </Warning>
   )

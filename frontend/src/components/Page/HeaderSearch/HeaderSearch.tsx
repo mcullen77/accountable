@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Command } from 'cmdk'
@@ -25,7 +25,11 @@ export function HeaderSearch() {
 
   // Highlight the first result each time they change, so Enter always has something to open
   const [highlighted, setHighlighted] = useState('')
-  useEffect(() => setHighlighted(groups?.[0]?.hits[0].path ?? ''), [groups])
+  const [listed, setListed] = useState(groups)
+  if (groups !== listed) {
+    setListed(groups)
+    setHighlighted(groups?.[0]?.hits[0].path ?? '')
+  }
 
   const openRecord = (path: string) => {
     setText('')

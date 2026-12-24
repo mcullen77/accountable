@@ -1,3 +1,4 @@
+import type { Activity, Contact, Deal, Pipeline } from '../frontend/src/api/types'
 import { announcement, card, cardsIn, column, drag, expectOrder } from './board'
 import { choose, detail, dialog, expect, openSection, row, save, test, timeline } from './fixtures'
 
@@ -26,11 +27,11 @@ test('P8: reordering within a column survives a refresh, and adds no entry', asy
   await expectOrder(page, { new: [b, a, c, ...rest] })
   await drag(page, { card: c, to: { card: b, half: 'top' } })
   await expectOrder(page, { new: [c, b, a, ...rest] })
-  await expect.poll(async () => (await app.get('/pipeline')).columns[0].deals[0].name).toBe(c)
+  await expect.poll(async () => (await app.get<Pipeline>('/pipeline')).columns[0].deals[0].name).toBe(c)
   await page.reload()
   await expectOrder(page, { new: [c, b, a, ...rest] })
-  const { id } = (await app.get('/deals')).find(({ name }: { name: string }) => name === a)
-  expect((await app.get(`/deals/${id}/timeline`)).filter(({ kind }: { kind: string }) => kind === 'stage_change')).toEqual([])
+  const { id } = (await app.get<Deal[]>('/deals')).find(({ name }) => name === a)!
+  expect((await app.get<Activity[]>(`/deals/${id}/timeline`)).filter(({ kind }) => kind === 'stage_change')).toEqual([])
 })
 
 test('P9: the totals change on the drop, before the save has finished', async ({ page }) => {
@@ -53,9 +54,15 @@ test('P9: the totals change on the drop, before the save has finished', async ({
 })
 
 test('P3, P6, P14: Won sets the close date and makes the contact a customer', async ({ page, app }) => {
-  const lead = (await app.get('/contacts')).find((contact: { status: string; organization_id: number | null }) => contact.status === 'lead' && contact.organization_id)
-  const deal = await app.post('/deals', {
-    name: 'Soon won', organization_id: lead.organization_id, main_contact_id: lead.id, value_cents: 100_000, close_date: '2027-03-01',
+  const lead = (await app.get<Contact[]>('/contacts')).find(
+    ({ status, organization_id }) => status === 'lead' && organization_id,
+  )!
+  const deal = await app.post<Deal>('/deals', {
+    name: 'Soon won',
+    organization_id: lead.organization_id,
+    main_contact_id: lead.id,
+    value_cents: 100_000,
+    close_date: '2027-03-01',
   })
   await page.reload()
   await expect(card(page, 'Soon won')).toBeVisible()
@@ -82,7 +89,7 @@ test('P4, P5: Lost asks for a reason, and Cancel puts the card back', async ({ p
   await expect(dialog(page)).toContainText('Mark Freight yard lighting as lost?')
   await dialog(page).getByRole('button', { name: 'Cancel' }).click()
   await expectOrder(page, { proposal: before })
-  expect((await app.get('/pipeline')).columns[2].deals.map(({ name }: { name: string }) => name)).toEqual(before)
+  expect((await app.get<Pipeline>('/pipeline')).columns[2].deals.map(({ name }) => name)).toEqual(before)
 
   await drag(page, { card: 'Freight yard lighting', to: { card: 'Loyalty scheme', half: 'top' } })
   await dialog(page).getByLabel('Reason').fill('Budget was cut')
@@ -137,9 +144,11 @@ test('P11, L4: late deals are marked, on the board and in the table', async ({ p
 })
 
 test('P12: deals closed more than 90 days ago are only in the table', async ({ page, app }) => {
-  const deals: { name: string; stage: string; close_date: string }[] = await app.get('/deals')
+  const deals = await app.get<Deal[]>('/deals')
   for (const stage of ['won', 'lost'] as const) {
-    const recent = deals.filter((deal) => deal.stage === stage && deal.close_date >= '2026-09-23').map(({ name }) => name)
+    const recent = deals
+      .filter((deal) => deal.stage === stage && deal.close_date >= '2026-09-23')
+      .map(({ name }) => name)
     expect((await cardsIn(page, stage)).sort()).toEqual(recent.sort())
     expect(recent.length).toBeLessThan(deals.filter((deal) => deal.stage === stage).length)
   }
@@ -235,7 +244,7 @@ test('P13: picking up a card with the keyboard', async ({ page }) => {
 })
 
 test('P13: the keyboard can move a card into an empty column, and to Lost', async ({ page, app }) => {
-  for (const deal of (await app.get('/pipeline')).columns[4].deals) await app.delete(`/deals/${deal.id}`)
+  for (const deal of (await app.get<Pipeline>('/pipeline')).columns[4].deals) await app.delete(`/deals/${deal.id}`)
   await page.reload()
   await expectOrder(page, { won: [] })
   // Won is also empty before the board loads, so wait for the cards themselves
@@ -264,7 +273,7 @@ test('P13: the keyboard can move a card into an empty column, and to Lost', asyn
 })
 
 test('P8: dragging by mouse into an empty column', async ({ page, app }) => {
-  for (const deal of (await app.get('/pipeline')).columns[4].deals) await app.delete(`/deals/${deal.id}`)
+  for (const deal of (await app.get<Pipeline>('/pipeline')).columns[4].deals) await app.delete(`/deals/${deal.id}`)
   await page.reload()
   await expectOrder(page, { won: [] })
   await drag(page, { card: 'Hospital bed frames', to: { column: 'won' } })
@@ -289,6 +298,6 @@ test('P8: quick moves one after another all land', async ({ page, app }) => {
   const top = ['Kitchen equipment lease', 'Document storage', 'Holiday display units']
   await expect.poll(async () => (await cardsIn(page, 'proposal')).slice(0, 3)).toEqual(top)
   await expect
-    .poll(async () => (await app.get('/pipeline')).columns[2].deals.slice(0, 3).map(({ name }: { name: string }) => name))
+    .poll(async () => (await app.get<Pipeline>('/pipeline')).columns[2].deals.slice(0, 3).map(({ name }) => name))
     .toEqual(top)
 })

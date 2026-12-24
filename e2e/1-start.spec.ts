@@ -18,7 +18,11 @@ test('S2: every other section has data', async ({ page }) => {
   for (const stage of ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost']) {
     await expect(page.getByRole('region', { name: stage, exact: true }).getByRole('article').first()).toBeVisible()
   }
-  for (const [section, total] of [['Deals', 60], ['Organizations', 25], ['Contacts', 80]] as const) {
+  for (const [section, total] of [
+    ['Deals', 60],
+    ['Organizations', 25],
+    ['Contacts', 80],
+  ] as const) {
     await openSection(page, section)
     await expect(page.getByRole('row')).toHaveCount(26)
     await expect(page.getByText(`1-25 of ${total}`)).toBeVisible()

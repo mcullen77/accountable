@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'vitest'
 
-import { addDays, dateTime, daysBetween, money, monthAndYear, monthName, type Noun, plural, shortDate, shortMoney } from './format'
+import {
+  addDays,
+  dateTime,
+  daysBetween,
+  money,
+  monthAndYear,
+  monthName,
+  type Noun,
+  plural,
+  shortDate,
+  shortMoney,
+} from './format'
 
 describe('L5: money', () => {
   test.each([
@@ -40,7 +51,11 @@ describe('L5: dates', () => {
   ])('%s is %s, whatever the time zone', (iso, text) => expect(dateTime(iso)).toBe(text))
 
   test('months', () => {
-    expect([monthName('2026-01', true), monthName('2026-12'), monthAndYear('2026-02')]).toEqual(['Jan 26', 'Dec', 'Feb 2026'])
+    expect([monthName('2026-01', true), monthName('2026-12'), monthAndYear('2026-02')]).toEqual([
+      'Jan 26',
+      'Dec',
+      'Feb 2026',
+    ])
   })
 
   test.each([

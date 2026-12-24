@@ -1,4 +1,4 @@
-import type { Contact, Deal, Meta, Organization, Pipeline } from '@/api/types'
+import type { Activity, Contact, Deal, Meta, Organization, Pipeline } from '@/api/types'
 import { STAGE_IDS, STAGE_NAMES, totalsOf } from '@/lib/rules'
 
 export const TODAY = '2026-12-22'
@@ -68,5 +68,22 @@ export const contact = (id: number, values: Partial<Contact> = {}): Contact => (
   organization_name: null,
   status: 'lead',
   main_deal_count: 0,
+  ...values,
+})
+
+export const activity = (id: number, values: Partial<Activity> = {}): Activity => ({
+  id,
+  kind: 'note',
+  contact_id: null,
+  contact_name: null,
+  deal_id: null,
+  deal_name: null,
+  description: `Activity ${id}`,
+  occurred_at: '2026-12-21T09:30:00',
+  follow_up_date: null,
+  done: false,
+  from_stage: null,
+  to_stage: null,
+  lost_reason: null,
   ...values,
 })

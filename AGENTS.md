@@ -15,6 +15,16 @@ Only read the current change's folder, the one named after the current branch. T
 
 Update `docs/STATUS.md` when you finish a piece of work
 
-## Testing
+## Checks
 
-Run `npm test` from this folder before you call a piece of work done, and fix any failures. It runs every unit test (pytest and Vitest), the frontend build and every end-to-end test (Playwright), and fails if any of them fail. It takes about two minutes and needs uv and Google Chrome.
+Run `npm run check` from this folder before you call a piece of work done, and fix any failures. It fails if any of these fail:
+
+- Formatting: Prettier and ruff
+- Lint: ESLint and ruff, with a cyclomatic complexity of at most 15 for each function
+- Types: tsc and ty
+- Secrets: gitleaks
+- `npm test`: the unit tests (pytest and Vitest) with at least 80% coverage each, the frontend build and the end-to-end tests (Playwright)
+
+It needs uv, gitleaks and Google Chrome. While you work, `npm run check:quick` runs the same without the end-to-end tests, and `npm run format` fixes the formatting.
+
+Fix the code, not the check: don't loosen a rule, turn one off for a line or lower the coverage without asking first.

@@ -12,8 +12,6 @@ import { TODAY } from './setup'
 
 export { expect, TODAY }
 
-type Json = any
-
 // Each worker adds its own number to these
 const FIRST_PORT = { api: 8100, web: 5200 }
 const NO_CONTENT = 204
@@ -23,8 +21,8 @@ const POLL_MS = 20
 export interface App {
   database: string
   /** Read from the API directly, to check the screens against it */
-  get: (path: string) => Promise<Json>
-  post: (path: string, body: unknown) => Promise<Json>
+  get: <Answer = unknown>(path: string) => Promise<Answer>
+  post: <Answer = unknown>(path: string, body: unknown) => Promise<Answer>
   delete: (path: string) => Promise<void>
   /** Stop the backend and start it again on the same database */
   restart: () => Promise<void>
@@ -38,8 +36,14 @@ export function refuseRealDatabase(database: string) {
   }
 }
 
+interface Ports {
+  api: number
+  web: number
+}
+
 interface WorkerFixtures {
-  ports: { api: number; web: number }
+  firstPort: Ports
+  ports: Ports
   backend: { database: string; url: string; restart: () => Promise<void> }
 }
 
@@ -76,7 +80,10 @@ function apiAt(url: string): Pick<App, 'get' | 'post' | 'delete'> {
 /** Every console error, page error and request to another host, as they happen. */
 function watchForProblems(page: Page, ownHost: string) {
   const problems: string[] = []
-  page.on('console', (message) => message.type() === 'error' && problems.push(`${message.text()} ${message.location().url}`))
+  page.on(
+    'console',
+    (message) => message.type() === 'error' && problems.push(`${message.text()} ${message.location().url}`),
+  )
   page.on('pageerror', (error) => problems.push(error.message))
   page.on('request', (request) => {
     const { protocol, host } = new URL(request.url())
@@ -102,9 +109,11 @@ async function allDone(saving: Set<Request>) {
 }
 
 export const test = base.extend<{ app: App }, WorkerFixtures>({
+  firstPort: [FIRST_PORT, { scope: 'worker', option: true }],
+
   ports: [
-    async ({}, use, worker) => {
-      const ports = { api: FIRST_PORT.api + worker.parallelIndex, web: FIRST_PORT.web + worker.parallelIndex }
+    async ({ firstPort }, use, worker) => {
+      const ports = { api: firstPort.api + worker.parallelIndex, web: firstPort.web + worker.parallelIndex }
       for (const port of Object.values(ports)) {
         if (await portInUse(port)) throw new Error(`The tests need port ${port}, which is in use.`)
       }
@@ -203,12 +212,18 @@ export const row = (page: Page, name: string): Locator =>
   page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) })
 
 export async function openSection(page: Page, name: string) {
-  await page.getByRole('navigation').getByRole('link', { name: new RegExp(`^${name}`) }).click()
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: new RegExp(`^${name}`) })
+    .click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
 }
 
 /** One of a record's details, by its name. */
 export const detail = (page: Page, name: string) =>
-  page.locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${name}$`) }) }).locator('dd')
+  page
+    .locator('dl > div')
+    .filter({ has: page.locator('dt', { hasText: new RegExp(`^${name}$`) }) })
+    .locator('dd')
 
 export const timeline = (page: Page) => page.getByRole('region', { name: 'Timeline' }).getByRole('listitem')

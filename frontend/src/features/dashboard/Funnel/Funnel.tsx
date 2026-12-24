@@ -21,7 +21,12 @@ function bandPoints(steps: FunnelStep[], index: number) {
 /** One continuous shape: each band starts at its own stage's width and narrows to the next stage's. */
 export function Funnel({ steps }: { steps: FunnelStep[] }) {
   return (
-    <div className={styles.funnel} data-chart="funnel" role="table" aria-label="Value that reached each stage, all deals">
+    <div
+      className={styles.funnel}
+      data-chart="funnel"
+      role="table"
+      aria-label="Value that reached each stage, all deals"
+    >
       <svg viewBox={`0 0 ${FULL_PERCENT} ${steps.length}`} preserveAspectRatio="none" aria-hidden>
         {steps
           .map(({ stage }, index) => <polygon key={stage} data-stage={stage} points={bandPoints(steps, index)} />)

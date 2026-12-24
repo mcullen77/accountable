@@ -27,7 +27,14 @@ interface Section {
 }
 
 const SECTIONS: Section[] = [
-  { to: '/', name: 'Dashboard', icon: LayoutDashboard, count: 'overdue_follow_ups', of: 'overdue follow-ups', alert: true },
+  {
+    to: '/',
+    name: 'Dashboard',
+    icon: LayoutDashboard,
+    count: 'overdue_follow_ups',
+    of: 'overdue follow-ups',
+    alert: true,
+  },
   { to: '/pipeline', name: 'Pipeline', icon: PipelineIcon, count: 'late_deals', of: 'late deals', alert: true },
   { to: '/deals', name: 'Deals', icon: DealsIcon, count: 'deals', of: 'deals' },
   { to: '/organizations', name: 'Organizations', icon: OrganizationsIcon, count: 'organizations', of: 'organizations' },

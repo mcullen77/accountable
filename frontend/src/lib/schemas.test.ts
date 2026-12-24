@@ -19,7 +19,13 @@ const DEAL = {
   name: 'Renewal', organization_id: 1, main_contact_id: null, stage: 'new', value_cents: '48,200', probability: '10',
   close_date: '2027-01-21', lost_reason: '',
 } // prettier-ignore
-const ACTIVITY = { kind: 'call', description: 'Spoke', occurred_at: '2026-12-22T14:05', follow_up_date: '', done: false }
+const ACTIVITY = {
+  kind: 'call',
+  description: 'Spoke',
+  occurred_at: '2026-12-22T14:05',
+  follow_up_date: '',
+  done: false,
+}
 const FOLLOW_UP = { about: 'deal', record_id: 1, kind: 'call', description: 'Ring back', follow_up_date: '2026-12-23' }
 
 const FORMS = {
@@ -153,6 +159,9 @@ describe('P14: close dates', () => {
     expect(errors(schema, { ...DEAL, stage, close_date })).toEqual(expected)
   })
   test('are checked while other fields are wrong', () => {
-    expect(errors(dealSchemaFor(TODAY), { ...DEAL, name: '', close_date: YESTERDAY })).toEqual({ name: 'Enter a name', ...OPEN })
+    expect(errors(dealSchemaFor(TODAY), { ...DEAL, name: '', close_date: YESTERDAY })).toEqual({
+      name: 'Enter a name',
+      ...OPEN,
+    })
   })
 })

@@ -9,13 +9,16 @@ YESTERDAY, TOMORROW = TODAY - timedelta(days=1), TODAY + timedelta(days=1)
 
 
 @pytest.mark.parametrize(
-    "stage,probability", [("new", 10), ("qualified", 20), ("proposal", 40), ("negotiation", 70), ("won", 100), ("lost", 0)]
+    "stage,probability",
+    [("new", 10), ("qualified", 20), ("proposal", 40), ("negotiation", 70), ("won", 100), ("lost", 0)],
 )
 def test_P2_usual_probability(stage, probability):
     assert rules.usual_probability(stage) == probability
 
 
-@pytest.mark.parametrize("value,probability,expected", [(100, 33, 33), (4_820_000, 70, 3_374_000), (500_00, 0, 0), (0, 50, 0)])
+@pytest.mark.parametrize(
+    "value,probability,expected", [(100, 33, 33), (4_820_000, 70, 3_374_000), (500_00, 0, 0), (0, 50, 0)]
+)
 def test_B2_expected_revenue_is_exact(value, probability, expected):
     assert rules.expected_cents(value, probability) == expected
 
@@ -41,7 +44,7 @@ def test_P11_late_means_open_and_before_today(stage, close_date, has_passed):
     ],
 )
 def test_A8_overdue_is_before_today_and_upcoming_is_today_or_later(due, done, overdue, upcoming):
-    activity = {"follow_up_date": due, "done": done}
+    activity: rules.FollowUp = {"follow_up_date": due, "done": done}
     assert (rules.is_overdue(activity, TODAY), rules.is_upcoming(activity, TODAY)) == (overdue, upcoming)
 
 
@@ -57,7 +60,13 @@ def test_B3_furthest_stage_after_a_move(to_stage, furthest):
 
 def test_B1_last_twelve_months_cross_the_year():
     months = rules.last_twelve_months(date(2026, 2, 28))
-    assert (months[0], months[9], months[10], months[-1], len(months)) == ("2025-03", "2025-12", "2026-01", "2026-02", 12)
+    assert (months[0], months[9], months[10], months[-1], len(months)) == (
+        "2025-03",
+        "2025-12",
+        "2026-01",
+        "2026-02",
+        12,
+    )
     assert rules.last_twelve_months(date(2026, 12, 31))[0] == "2026-01"
 
 

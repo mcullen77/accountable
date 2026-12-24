@@ -22,7 +22,7 @@ def rows(conn, table):
 
 
 def test_S3_counts(loaded):
-    conn, today = loaded
+    conn, _ = loaded
     assert len(rows(conn, organizations)) == 25
     assert len({row.industry for row in rows(conn, organizations)}) >= 8
     people = rows(conn, contacts)

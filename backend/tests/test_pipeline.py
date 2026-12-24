@@ -28,7 +28,14 @@ def test_P9_column_and_board_totals(conn, make):
     make.deal("C", organization, stage="proposal", value_cents=50_00)
     make.deal("W", organization, stage="won", value_cents=900_00, close_date=TODAY)
     board = pipeline.get_pipeline(conn, TODAY)
-    assert [column["stage"] for column in board["columns"]] == ["new", "qualified", "proposal", "negotiation", "won", "lost"]
+    assert [column["stage"] for column in board["columns"]] == [
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+        "won",
+        "lost",
+    ]
     figures = [(column["count"], column["value_cents"], column["expected_cents"]) for column in board["columns"]]
     assert figures == [(2, 40000, 16000), (0, 0, 0), (1, 5000, 2000), (0, 0, 0), (1, 90000, 90000), (0, 0, 0)]
     assert board["totals"] == {"count": 3, "value_cents": 45000, "expected_cents": 18000}

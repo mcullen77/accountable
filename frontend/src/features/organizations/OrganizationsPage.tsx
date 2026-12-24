@@ -24,7 +24,9 @@ export function OrganizationsPage() {
             rows={rows}
             columns={ORGANIZATION_COLUMNS}
             sortBy={{ id: 'name', desc: false }}
-            actions={(row) => <RowActions name={row.name} onEdit={() => setEditing(row)} onDelete={() => setDeleting(row)} />}
+            actions={(row) => (
+              <RowActions name={row.name} onEdit={() => setEditing(row)} onDelete={() => setDeleting(row)} />
+            )}
             addButton={
               <Button look="primary" onClick={() => setEditing('new')}>
                 New organization
@@ -34,7 +36,9 @@ export function OrganizationsPage() {
         )}
       </Loaded>
       <p className="footnote">All amounts in US dollars</p>
-      {editing && <OrganizationForm organization={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <OrganizationForm organization={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
+      )}
       {deleting && <DeleteRecordDialog kind="organizations" record={deleting} onClose={() => setDeleting(null)} />}
     </Page>
   )

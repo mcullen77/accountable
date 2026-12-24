@@ -20,7 +20,11 @@ export function RecordLink({ kind, id, name, none = 'None', className = '' }: Pr
   )
 }
 
-export const OrganizationLink = ({ record }: { record: { organization_id: number | null; organization_name: string | null } }) => (
+export const OrganizationLink = ({
+  record,
+}: {
+  record: { organization_id: number | null; organization_name: string | null }
+}) => (
   <RecordLink kind="organizations" id={record.organization_id} name={record.organization_name} none="No organization" />
 )
 

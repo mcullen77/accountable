@@ -39,7 +39,8 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 }
 
 async function send(path: string, { method = 'GET', body, signal }: Options) {
-  const content = body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+  const content =
+    body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
   try {
     return await fetch(`/api${path}`, { method, signal, ...content })
   } catch (error) {

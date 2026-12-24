@@ -6,20 +6,20 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from backend.fields import (
-    INDUSTRY_LENGTH,
-    JOB_TITLE_LENGTH,
-    LONG_TEXT_LENGTH,
-    LOST_REASON_LENGTH,
-    PHONE_LENGTH,
     ContactStatus,
     Description,
     Email,
+    Industry,
+    JobTitle,
     Kind,
+    LostReason,
     Name,
+    Notes,
     OptionalDate,
     OptionalId,
     OptionalTime,
     OrganizationId,
+    Phone,
     Probability,
     Stage,
     StageId,
@@ -27,7 +27,6 @@ from backend.fields import (
     ValueCents,
     Website,
     needed,
-    optional_text,
 )
 
 
@@ -49,12 +48,14 @@ class FieldProblems(Problem):
 
 
 class OrganizationIn(BaseModel):
-    model_config = example({"name": "Acme", "website": "acme.example", "industry": "Retail", "notes": "Met at the trade fair"})
+    model_config = example(
+        {"name": "Acme", "website": "acme.example", "industry": "Retail", "notes": "Met at the trade fair"}
+    )
 
     name: Name = needed()
     website: Website = None
-    industry: optional_text(INDUSTRY_LENGTH) = None
-    notes: optional_text(LONG_TEXT_LENGTH) = None
+    industry: Industry = None
+    notes: Notes = None
 
 
 class ContactIn(BaseModel):
@@ -62,8 +63,8 @@ class ContactIn(BaseModel):
 
     name: Name = needed()
     email: Email = None
-    phone: optional_text(PHONE_LENGTH) = None
-    job_title: optional_text(JOB_TITLE_LENGTH) = None
+    phone: Phone = None
+    job_title: JobTitle = None
     organization_id: OptionalId = None
     status: ContactStatus = "lead"
 
@@ -71,7 +72,9 @@ class ContactIn(BaseModel):
 class DealIn(BaseModel):
     """Leaving out the probability or close date gives the stage's default, if the stage changes."""
 
-    model_config = example({"name": "Spring order", "organization_id": 1, "value_cents": 1_250_000, "close_date": "2099-01-31"})
+    model_config = example(
+        {"name": "Spring order", "organization_id": 1, "value_cents": 1_250_000, "close_date": "2099-01-31"}
+    )
 
     name: Name = needed()
     organization_id: OrganizationId = needed()
@@ -80,7 +83,7 @@ class DealIn(BaseModel):
     value_cents: ValueCents = needed()
     probability: Probability = None
     close_date: OptionalDate = None
-    lost_reason: optional_text(LOST_REASON_LENGTH) = None
+    lost_reason: LostReason = None
 
 
 class MoveIn(BaseModel):
@@ -88,7 +91,7 @@ class MoveIn(BaseModel):
 
     stage: Stage = needed()
     before_deal_id: OptionalId = None
-    lost_reason: optional_text(LOST_REASON_LENGTH) = None
+    lost_reason: LostReason = None
 
 
 class ActivityChange(BaseModel):

@@ -39,7 +39,12 @@ export function DealForm({ onClose, ...start }: Props) {
       <LinkFields deal={deal} state={state} />
       <FigureFields state={state} />
       {losesNow && (
-        <TextArea label="Reason it was lost" hint="Optional" error={errors.lost_reason?.message} {...form.register('lost_reason')} />
+        <TextArea
+          label="Reason it was lost"
+          hint="Optional"
+          error={errors.lost_reason?.message}
+          {...form.register('lost_reason')}
+        />
       )}
     </FormDialog>
   )

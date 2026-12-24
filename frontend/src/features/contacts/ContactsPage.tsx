@@ -24,7 +24,10 @@ export function ContactsPage() {
   const [status, setStatus] = useState<ContactStatus | null>(null)
   const [editing, setEditing] = useState<Contact | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Contact | null>(null)
-  const shown = useMemo(() => (query.data ?? []).filter((row) => !status || row.status === status), [query.data, status])
+  const shown = useMemo(
+    () => (query.data ?? []).filter((row) => !status || row.status === status),
+    [query.data, status],
+  )
   return (
     <Page title="Contacts">
       <Loaded query={query}>
@@ -48,7 +51,9 @@ export function ContactsPage() {
                 onChange={setStatus}
               />
             }
-            actions={(row) => <RowActions name={row.name} onEdit={() => setEditing(row)} onDelete={() => setDeleting(row)} />}
+            actions={(row) => (
+              <RowActions name={row.name} onEdit={() => setEditing(row)} onDelete={() => setDeleting(row)} />
+            )}
             addButton={
               <Button look="primary" onClick={() => setEditing('new')}>
                 New contact

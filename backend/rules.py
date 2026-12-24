@@ -64,16 +64,19 @@ def is_late(deal: Closing, today: date) -> bool:
     return is_open(deal["stage"]) and deal["close_date"] < today
 
 
-def is_to_do(activity: FollowUp) -> bool:
-    return activity["follow_up_date"] is not None and not activity["done"]
+def _still_due(activity: FollowUp) -> date | None:
+    """When the follow-up is due, or None if there is nothing left to do."""
+    return None if activity["done"] else activity["follow_up_date"]
 
 
 def is_overdue(activity: FollowUp, today: date) -> bool:
-    return is_to_do(activity) and activity["follow_up_date"] < today
+    due = _still_due(activity)
+    return due is not None and due < today
 
 
 def is_upcoming(activity: FollowUp, today: date) -> bool:
-    return is_to_do(activity) and activity["follow_up_date"] >= today
+    due = _still_due(activity)
+    return due is not None and due >= today
 
 
 def furthest_on_create(stage: str) -> str:

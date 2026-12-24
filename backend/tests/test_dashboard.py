@@ -25,7 +25,7 @@ def test_B1_twelve_months_across_a_year_end(conn, make):
     make.deal("lost", organization, stage="lost", close_date=date(2026, 2, 1))
     figures = dashboard.get_dashboard(conn, date(2026, 2, 28))
     months = {month["month"]: (month["revenue_cents"], month["count"]) for month in figures["months"]}
-    assert list(months)[0] == "2025-03" and list(months)[-1] == "2026-02" and len(months) == 12
+    assert next(iter(months)) == "2025-03" and list(months)[-1] == "2026-02" and len(months) == 12
     assert (months["2025-03"], months["2025-12"], months["2026-02"]) == ((20000, 1), (35000, 2), (40000, 1))
     assert months["2026-01"] == (0, 0)
     assert (figures["revenue_won_cents"], figures["deals_won"]) == (95000, 4)

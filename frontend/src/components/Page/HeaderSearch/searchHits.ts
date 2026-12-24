@@ -21,7 +21,11 @@ export function groupHits({ organizations, contacts, deals }: SearchResults): Hi
   const groups = [
     {
       heading: 'Organizations',
-      hits: organizations.map(({ id, name, industry }) => ({ path: pathTo('organizations', id), name, detail: industry ?? '' })),
+      hits: organizations.map(({ id, name, industry }) => ({
+        path: pathTo('organizations', id),
+        name,
+        detail: industry ?? '',
+      })),
     },
     {
       heading: 'Contacts',

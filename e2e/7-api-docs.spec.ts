@@ -4,7 +4,10 @@ import { expect, test, TODAY } from './fixtures'
 test('S6: the API can be read about and tried, with no internet connection', async ({ page }) => {
   await page.goto('/api/docs')
   await expect(page.getByRole('heading', { name: /Accountable/ })).toBeVisible()
-  await page.getByRole('button', { name: /GET \/api\/meta/i }).first().click()
+  await page
+    .getByRole('button', { name: /GET \/api\/meta/i })
+    .first()
+    .click()
   await page.getByRole('button', { name: 'Try it out' }).click()
   const [answer] = await Promise.all([
     page.waitForResponse('**/api/meta'),

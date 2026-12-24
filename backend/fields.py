@@ -142,14 +142,15 @@ def needed() -> Any:
 
 
 # BeforeValidators run from the last to the first
-def optional_text(maximum: int) -> Any:
-    return Annotated[str | None, _text(maximum)]
-
-
 Name = Annotated[str, _text(NAME_LENGTH, "Enter a name")]
 Description = Annotated[str, _text(LONG_TEXT_LENGTH, "Enter a description")]
 Email = Annotated[str | None, BeforeValidator(_email), _text(EMAIL_LENGTH)]
 Website = Annotated[str | None, BeforeValidator(_website), _text(WEBSITE_LENGTH)]
+Industry = Annotated[str | None, _text(INDUSTRY_LENGTH)]
+Phone = Annotated[str | None, _text(PHONE_LENGTH)]
+JobTitle = Annotated[str | None, _text(JOB_TITLE_LENGTH)]
+LostReason = Annotated[str | None, _text(LOST_REASON_LENGTH)]
+Notes = Annotated[str | None, _text(LONG_TEXT_LENGTH)]
 OptionalId = Annotated[int | None, BeforeValidator(WholeNumber(1, MAX_ID, "Choose one from the list").check)]
 OrganizationId = Annotated[
     int,

@@ -50,7 +50,7 @@ function returnFocus(opener: Element | null) {
 
 /** The row of buttons at the foot. Pressing one doesn't move focus, so no field shows an error and shifts the button away. */
 export const DialogButtons = ({ children }: { children: ReactNode }) => (
-  <div className={styles.buttons} onMouseDown={(event) => event.preventDefault()}>
+  <div role="presentation" className={styles.buttons} onMouseDown={(event) => event.preventDefault()}>
     {children}
   </div>
 )

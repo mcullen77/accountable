@@ -6,9 +6,13 @@ import { dialog, expect, row, test } from './fixtures'
 
 async function check(page: Page) {
   // Colours part-way through a fade would fail the contrast check
-  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))))
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))),
+  )
   const { violations } = await new AxeBuilder({ page }).analyze()
-  const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map(({ target, failureSummary }) => `${target} ${failureSummary}`).join('\n')}`)
+  const found = violations.map(
+    ({ id, nodes }) => `${id}: ${nodes.map(({ target, failureSummary }) => `${target} ${failureSummary}`).join('\n')}`,
+  )
   expect(found).toEqual([])
 }
 
@@ -119,5 +123,10 @@ test('L4: every status has a word as well as a colour', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Search deals' }).fill('Hospital')
   await expect(row(page, 'Hospital bed frames').getByText('Negotiation')).toBeVisible()
   await page.goto('/contacts')
-  await expect(page.locator('tbody tr').first().getByText(/^(Lead|Qualified|Customer)$/)).toBeVisible()
+  await expect(
+    page
+      .locator('tbody tr')
+      .first()
+      .getByText(/^(Lead|Qualified|Customer)$/),
+  ).toBeVisible()
 })

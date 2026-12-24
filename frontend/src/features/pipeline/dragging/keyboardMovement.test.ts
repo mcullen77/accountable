@@ -26,7 +26,9 @@ describe('P13: arrow keys', () => {
   test('into an empty column and out again', () => {
     const inside = after(4, 'ArrowRight')
     expect(inside).toMatchObject({ lanes: { qualified: [], proposal: [4] }, target: 'proposal' })
-    expect(moveByKey(inside!.lanes, { id: 4, key: 'ArrowRight' })).toMatchObject({ lanes: { proposal: [], negotiation: [4, 5, 6] } })
+    expect(moveByKey(inside!.lanes, { id: 4, key: 'ArrowRight' })).toMatchObject({
+      lanes: { proposal: [], negotiation: [4, 5, 6] },
+    })
   })
   test('other keys do nothing', () => expect(after(1, 'a')).toBeNull())
   test('the card below says where a card was put', () => {

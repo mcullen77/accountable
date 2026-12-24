@@ -39,7 +39,15 @@ export function MonthTooltip({ active, payload }: { active?: boolean; payload?: 
 }
 
 /** The figures behind a chart, for screen readers. */
-export const MonthTable = ({ name, months, value }: { name: string; months: Month[]; value: (month: Month) => string }) => (
+export const MonthTable = ({
+  name,
+  months,
+  value,
+}: {
+  name: string
+  months: Month[]
+  value: (month: Month) => string
+}) => (
   <table className="hidden-text">
     <caption>{name}</caption>
     <tbody>

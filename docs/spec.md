@@ -83,6 +83,7 @@ SQLite file: data/accountable.db
 | API documentation page | Swagger UI |
 | Backend | FastAPI, Uvicorn, SQLAlchemy, Pydantic |
 | Tests | Vitest and Testing Library, pytest and httpx2, Playwright Test, @axe-core/playwright |
+| Checks | Prettier, ESLint, ruff, tsc, ty, gitleaks |
 
 ### Commands
 
@@ -92,6 +93,9 @@ npm scripts in the root `package.json`, written to work the same on Mac, Linux a
 |---|---|
 | `npm run dev` | Checks for Node 24 or later, uv and free ports, with a clear message if one is missing. Installs the npm packages if the lock file has changed, and the Python ones. Starts both servers, prints the address once they answer, and stops both on Ctrl+C. |
 | `npm run seed` | Resets the data to the sample data. Asks first, unless given `-- --yes`. |
+| `npm run check` | Runs every check, then every test. See Testing. |
+| `npm run check:quick` | The same, without the end-to-end tests. |
+| `npm run format` | Fixes the formatting. |
 | `npm test` | Runs every test. See Testing. |
 | `npm run test:backend`, `test:frontend`, `test:e2e` | Run one suite. |
 
@@ -413,13 +417,20 @@ The seed is written directly to the database, so it can include late deals and o
 
 ## Testing
 
-`npm test` runs pytest, Vitest and the frontend build at the same time, then Playwright against the build. It fails if any of them fails, or if a `test.only` is left in.
+`npm test` runs pytest, Vitest and the frontend build at the same time, then Playwright against the build. It fails if any of them fails, if a `test.only` is left in, or if the unit tests cover less than 80% of the backend or of the frontend. For the frontend that is 80% each of the statements, branches, functions and lines.
 
 - **pytest** (`backend/tests/`): the business rules, the API, the sample data, the reset, and the backend's structure.
-- **Vitest** (`frontend/src/**/*.test.ts(x)`): formats, rules, form checks, the table, the deal form and keyboard movement.
+- **Vitest** (`frontend/src/**/*.test.ts(x)`): formats, rules, form checks, and each screen and component against a pretend API.
 - **Playwright** (`e2e/`): the whole app in the installed Google Chrome, with today's date fixed. The sample data is restored before each test. Every test fails on a console error or a request to another host. Accessibility checks with axe cover the screens and dialogs.
 
 The tests use databases and ports of their own, and never touch `data/accountable.db`. The IDs in many test names, such as `P4`, are the MVP's requirements, listed in `docs/changes/mvp/plan.md`.
+
+`npm run check` runs these first, all of them even if one fails, then `npm test`:
+
+- **Format:** Prettier for the TypeScript, CSS and configuration, and ruff for the Python.
+- **Lint:** ESLint with the recommended JavaScript, TypeScript, React Hooks and accessibility rules, and ruff with its default rules, all of pycodestyle and import order. Both allow a cyclomatic complexity of at most 15 for each function.
+- **Types:** tsc for the frontend and the end-to-end tests, and ty for the backend. ESLint's TypeScript rules don't support TypeScript 7 yet, so the `typescript` package is version 6, for ESLint alone, and `@typescript/native` is version 7, which does the type checking.
+- **Secrets:** gitleaks scans the git history with no exceptions, then the files in the folder, except the git-ignored `.env` and the installed Python packages in `.venv`.
 
 Passing tests isn't enough for a change to a screen: it is also checked by eye in a real browser.
 

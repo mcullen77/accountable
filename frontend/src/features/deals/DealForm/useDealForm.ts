@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
 import { useMeta } from '@/api/queries'
 import type { Deal, Meta, StageId } from '@/api/types'
@@ -49,12 +49,13 @@ export function useDealForm({ deal, organizationId = null, stage: startStage = '
   const meta = useMeta()
   const suggest = suggestionsFor(deal, meta)
   const firstStage = deal?.stage ?? startStage
-  const suggestedClose = useRef(suggest.closeDate(firstStage))
+  const [firstClose] = useState(() => suggest.closeDate(firstStage))
+  const suggestedClose = useRef(firstClose)
   const form = useSchemaForm(dealSchemaFor(meta.today, deal), {
     ...(deal ? savedValues(deal) : blankValues(organizationId)),
     stage: firstStage,
     probability: suggest.probability(firstStage),
-    close_date: suggestedClose.current,
+    close_date: firstClose,
     lost_reason: '',
   })
 

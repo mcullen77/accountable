@@ -10,6 +10,8 @@ const port = Number(process.env.ACCOUNTABLE_WEB_PORT || DEFAULT_WEB_PORT)
 const apiPort = Number(process.env.ACCOUNTABLE_API_PORT || DEFAULT_API_PORT)
 // One bundle, because it is served from this computer
 const MAX_BUNDLE_KB = 2000
+// Of the statements, branches, functions and lines, by the unit tests alone
+const LEAST_COVERAGE = 80
 const server = {
   host: '127.0.0.1',
   port,
@@ -30,5 +32,16 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     // Not UTC, so a date that shifts by time zone is caught
     env: { TZ: 'America/Los_Angeles' },
+    coverage: {
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+      reporter: [['text', { skipFull: true }]],
+      thresholds: {
+        statements: LEAST_COVERAGE,
+        branches: LEAST_COVERAGE,
+        functions: LEAST_COVERAGE,
+        lines: LEAST_COVERAGE,
+      },
+    },
   },
 })

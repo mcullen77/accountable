@@ -2,14 +2,13 @@
 
 from sqlalchemy import Connection, Select, or_, select
 
+from backend import rules
 from backend.services.common import first, found, many
 from backend.tables import activities, contacts, deals, organizations
 
 
 def query() -> Select:
-    return select(
-        activities, contacts.c.name.label("contact_name"), deals.c.name.label("deal_name")
-    ).select_from(
+    return select(activities, contacts.c.name.label("contact_name"), deals.c.name.label("deal_name")).select_from(
         activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
             deals, activities.c.deal_id == deals.c.id
         )
@@ -38,6 +37,11 @@ def of_organization(conn: Connection, organization_id: int) -> list[dict]:
     return _newest_first(
         conn, or_(contacts.c.organization_id == organization_id, deals.c.organization_id == organization_id)
     )
+
+
+def follow_up(activity: dict) -> rules.FollowUp:
+    """The parts of an activity that the rules about follow-ups need."""
+    return {"follow_up_date": activity["follow_up_date"], "done": activity["done"]}
 
 
 def recent(conn: Connection, limit: int) -> list[dict]:

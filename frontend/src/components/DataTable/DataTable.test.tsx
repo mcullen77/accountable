@@ -32,7 +32,10 @@ const show = (rows: Row[]) =>
   )
 
 const names = () =>
-  screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0].textContent)
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[0].textContent)
 const heading = (name: string) => screen.getByRole('columnheader', { name })
 
 describe('R2: a small table', () => {

@@ -50,7 +50,9 @@ export function DealsPage() {
                 onChange={(next) => setAddress(next ? { stage: next } : {}, { replace: true })}
               />
             }
-            actions={(row) => <RowActions name={row.name} onEdit={() => setEditing(row)} onDelete={() => setDeleting(row)} />}
+            actions={(row) => (
+              <RowActions name={row.name} onEdit={() => setEditing(row)} onDelete={() => setDeleting(row)} />
+            )}
             addButton={
               <Button aria-label="New deal in the table" onClick={() => setEditing('new')}>
                 New deal
@@ -60,7 +62,13 @@ export function DealsPage() {
         )}
       </Loaded>
       <p className="footnote">All amounts in US dollars</p>
-      {editing && <DealForm deal={editing === 'new' ? undefined : editing} stage={stage ?? undefined} onClose={() => setEditing(null)} />}
+      {editing && (
+        <DealForm
+          deal={editing === 'new' ? undefined : editing}
+          stage={stage ?? undefined}
+          onClose={() => setEditing(null)}
+        />
+      )}
       {deleting && <DeleteRecordDialog kind="deals" record={deleting} onClose={() => setDeleting(null)} />}
     </Page>
   )

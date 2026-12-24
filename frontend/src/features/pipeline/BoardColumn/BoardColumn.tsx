@@ -24,7 +24,12 @@ export function BoardColumn({ column, cards, over, onAdd, children }: Props) {
   const { setNodeRef } = useDroppable({ id: stage })
   const name = STAGE_NAMES[stage]
   return (
-    <section ref={setNodeRef} className={`${styles.column} ${over ? styles.over : ''}`} aria-label={name} data-column={stage}>
+    <section
+      ref={setNodeRef}
+      className={`${styles.column} ${over ? styles.over : ''}`}
+      aria-label={name}
+      data-column={stage}
+    >
       <div className={styles.head} data-stage={stage}>
         <h2>
           {name}

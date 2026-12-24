@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, Connection, Select, select
+from sqlalchemy import ColumnElement, Connection, Insert, Select, select
 from sqlalchemy import exists as any_row
 
 from backend.errors import NotFound
@@ -39,6 +39,11 @@ def found(record: dict | None, what: str) -> dict:
 
 def many(conn: Connection, query: Select) -> list[dict]:
     return [dict(row) for row in conn.execute(query).mappings()]
+
+
+def insert_one(conn: Connection, added: Insert) -> int:
+    """Add a record and answer its id."""
+    return conn.execute(added.returning(added.table.c.id)).scalar_one()
 
 
 def exists(conn: Connection, condition: ColumnElement[bool]) -> bool:

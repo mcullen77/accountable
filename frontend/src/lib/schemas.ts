@@ -31,7 +31,8 @@ const optional = (maximum: number) =>
 const name = z.string().trim().min(1, 'Enter a name').max(LENGTH.name, tooLong(LENGTH.name))
 
 const EMAIL = z.email()
-const WEBSITE = /^https?:\/\/([\p{L}\p{N}]([\p{L}\p{N}_-]*[\p{L}\p{N}])?\.)+\p{L}[\p{L}\p{N}_-]*[\p{L}\p{N}](:\d{1,5})?([/?#]\S*)?$/iu
+const WEBSITE =
+  /^https?:\/\/([\p{L}\p{N}]([\p{L}\p{N}_-]*[\p{L}\p{N}])?\.)+\p{L}[\p{L}\p{N}_-]*[\p{L}\p{N}](:\d{1,5})?([/?#]\S*)?$/iu
 const OTHER_SCHEME = /^(?!https?:\/\/)([a-z][a-z0-9+-]*:(?!\d)|[a-z][a-z0-9+.-]*:\/\/)/i
 
 function isWebsite(text: string) {
@@ -60,7 +61,10 @@ const probability = z
 
 export const organizationSchema = z.object({
   name,
-  website: optional(LENGTH.website).refine((text) => text === null || isWebsite(text), 'Enter a valid website, like example.com'),
+  website: optional(LENGTH.website).refine(
+    (text) => text === null || isWebsite(text),
+    'Enter a valid website, like example.com',
+  ),
   industry: optional(LENGTH.industry),
   notes: optional(LENGTH.longText),
 })
@@ -88,7 +92,10 @@ export const dealSchema = z.object({
   stage: z.enum(STAGE_IDS),
   value_cents: dollars,
   probability,
-  close_date: z.string().min(1, 'Choose a close date').refine((text) => !text || isDate(text), 'Enter a valid date'),
+  close_date: z
+    .string()
+    .min(1, 'Choose a close date')
+    .refine((text) => !text || isDate(text), 'Enter a valid date'),
   lost_reason: optional(LENGTH.lostReason),
 })
 
@@ -152,7 +159,10 @@ export const followUpSchema = z.object({
     .transform((id) => id as number),
   kind,
   description,
-  follow_up_date: z.string().min(1, 'Choose a follow-up date').refine((text) => !text || isDate(text), 'Enter a valid date'),
+  follow_up_date: z
+    .string()
+    .min(1, 'Choose a follow-up date')
+    .refine((text) => !text || isDate(text), 'Enter a valid date'),
 })
 
 export const followUpSchemaFor = (today: string) =>

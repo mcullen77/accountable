@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from sqlalchemy import delete
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend import config, db, seed, tables
 
@@ -72,7 +73,7 @@ def main() -> int:
     except EOFError:
         print("\nNothing was changed. Use --yes to skip the question.")
         return 1
-    except Exception as error:
+    except (OSError, sqlite3.Error, SQLAlchemyError) as error:
         print(f"The reset failed, so your data has not been changed. {error}", file=sys.stderr)
         return 1
     return 0

@@ -1,5 +1,15 @@
 // The business rules the screens also need, so changes show at once. The backend is the authority: see backend/rules.py.
-import type { Activity, ContactStatus, Deal, Pipeline, PipelineColumn, RecordKind, Stage, StageId, Totals } from '@/api/types'
+import type {
+  Activity,
+  ContactStatus,
+  Deal,
+  Pipeline,
+  PipelineColumn,
+  RecordKind,
+  Stage,
+  StageId,
+  Totals,
+} from '@/api/types'
 
 export const FULL_PERCENT = 100
 
@@ -13,11 +23,19 @@ export const STAGE_NAMES: Record<StageId, string> = {
 }
 export const STAGE_IDS = Object.keys(STAGE_NAMES) as StageId[]
 
-export const STATUS_NAMES: Record<ContactStatus, string> = { lead: 'Lead', qualified: 'Qualified', customer: 'Customer' }
+export const STATUS_NAMES: Record<ContactStatus, string> = {
+  lead: 'Lead',
+  qualified: 'Qualified',
+  customer: 'Customer',
+}
 export const STATUS_IDS = Object.keys(STATUS_NAMES) as ContactStatus[]
 
 /** What one record of each kind is called. */
-export const RECORD_NOUNS: Record<RecordKind, string> = { organizations: 'organization', contacts: 'contact', deals: 'deal' }
+export const RECORD_NOUNS: Record<RecordKind, string> = {
+  organizations: 'organization',
+  contacts: 'contact',
+  deals: 'deal',
+}
 
 export const isOpen = (stage: StageId) => stage !== 'won' && stage !== 'lost'
 
@@ -60,7 +78,8 @@ export function moveOnBoard(board: Pipeline, move: BoardMove): Pipeline {
   const moved = withStage(deal, move)
   const columns = board.columns.map((column) => {
     const rest = column.deals.filter(({ id }) => id !== move.id)
-    if (column.stage === move.stage) return columnOf(column.stage, insertBefore(rest, { deal: moved, beforeId: move.beforeId }))
+    if (column.stage === move.stage)
+      return columnOf(column.stage, insertBefore(rest, { deal: moved, beforeId: move.beforeId }))
     return rest.length === column.deals.length ? column : columnOf(column.stage, rest)
   })
   const open = columns.filter(({ stage }) => isOpen(stage)).flatMap(({ deals }) => deals)

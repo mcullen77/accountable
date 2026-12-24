@@ -4,7 +4,12 @@ import { ArrowRight, type Icon, Mail, NoteIcon, Phone } from '@/components/icons
 
 type Kind = Activity['kind']
 
-export const KIND_NAMES: Record<Kind, string> = { note: 'Note', call: 'Call', email: 'Email', stage_change: 'Stage change' }
+export const KIND_NAMES: Record<Kind, string> = {
+  note: 'Note',
+  call: 'Call',
+  email: 'Email',
+  stage_change: 'Stage change',
+}
 export const ACTIVITY_ICONS: Record<Kind, Icon> = {
   note: NoteIcon,
   call: Phone,

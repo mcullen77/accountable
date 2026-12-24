@@ -18,6 +18,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Vitest's reports
+.vitest/
+
 # Playwright
 test-results/
 playwright-report/

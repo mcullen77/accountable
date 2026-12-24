@@ -48,8 +48,10 @@ function showErrors<Input extends FieldValues, Output>(form: Form<Input, Output>
   if (!(error instanceof ApiError)) return messageOf(error)
   const messages = Object.entries(error.errors)
   const isField = (name: string) => name in form.getValues()
+  // Only the first is focused, because a field that loses the focus is checked again, which clears its message
+  const first = Object.keys(form.getValues()).find((name) => name in error.errors)
   for (const [field, message] of messages.filter(([name]) => isField(name))) {
-    form.setError(field as Path<Input>, { message }, { shouldFocus: true })
+    form.setError(field as Path<Input>, { message }, { shouldFocus: field === first })
   }
   const others = messages.filter(([name]) => !isField(name)).map(([, message]) => message)
   if (others.length) return others.join('. ')
